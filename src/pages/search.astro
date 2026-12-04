@@ -1,53 +1,163 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { withBase } from '../lib/url';
-import { SITE } from '../consts';
 import { t } from '../i18n';
 
 const bundlePath = withBase('/pagefind/');
 ---
 
-<BaseLayout title={t('search.title')} description={`Search posts and works — ${SITE.title}.`}>
+<BaseLayout title={t('search.title')}>
   <link slot="head" rel="stylesheet" href={`${bundlePath}pagefind-ui.css`} />
-  <section class="page-head section">
-    <p class="eyebrow">{t('search.eyebrow')}</p>
-    <h1>Find posts and projects.</h1>
-    <p class="lead">Search everything published on this site.</p>
-  </section>
-
-  <section class="section search-section" aria-label={t('search.sectionLabel')}>
+  <section class="section archive archive-narrow" aria-labelledby="search-title">
+    <h1 id="search-title" class="section-title">{t('search.title')}</h1>
     <div id="search" data-bundle-path={bundlePath}>
-      <p class="search-fallback" set:html={t('search.fallback')} />
+      <p class="search-status" role="status" hidden>{t('search.fallback')}</p>
     </div>
+    <noscript><p class="search-status">{t('search.noscript')}</p></noscript>
     <script is:inline data-astro-rerun>
-      // `data-astro-rerun` re-runs this after each soft navigation, because the
-      // swap replaces `#search` with an empty container. `bundlePath` comes from
-      // a data attribute — `define:vars` would strip `data-astro-rerun` from the
-      // rendered tag. The IIFE keeps re-runs from redeclaring top-level consts;
-      // the UI script itself is only loaded once and reused on later visits.
       (() => {
         const container = document.getElementById('search');
         if (!container) return;
+
         const bundlePath = container.dataset.bundlePath;
         const initSearch = () => {
-          container.querySelector('.search-fallback')?.remove();
-          new PagefindUI({
+          if (!container.isConnected) return;
+          new window.PagefindUI({
             element: '#search',
             bundlePath,
             showImages: false,
             showSubResults: true,
-            autofocus: true,
           });
         };
-        if (window.PagefindUI) {
+
+        if (typeof window.PagefindUI === 'function') {
           initSearch();
-        } else {
-          const script = document.createElement('script');
+          return;
+        }
+
+        // Reuse the in-flight script if a reader returns via a client-side navigation.
+        const script =
+          document.getElementById('pagefind-ui-script') ?? document.createElement('script');
+        const showError = () => {
+          script.remove();
+          const status = container.querySelector('.search-status');
+          if (status) status.hidden = false;
+        };
+        script.addEventListener(
+          'load',
+          () => {
+            if (typeof window.PagefindUI === 'function') initSearch();
+            else showError();
+          },
+          { once: true },
+        );
+        script.addEventListener('error', showError, { once: true });
+
+        if (!script.isConnected) {
+          script.id = 'pagefind-ui-script';
           script.src = `${bundlePath}pagefind-ui.js`;
-          script.onload = initSearch;
           document.head.append(script);
         }
       })();
     </script>
   </section>
 </BaseLayout>
+
+<style>
+  #search {
+    --pagefind-ui-scale: 0.875;
+    --pagefind-ui-primary: var(--color-accent);
+    --pagefind-ui-text: var(--color-text);
+    --pagefind-ui-background: transparent;
+    --pagefind-ui-border: var(--color-line-strong);
+    --pagefind-ui-tag: var(--color-soft);
+    --pagefind-ui-border-width: 1px;
+    --pagefind-ui-border-radius: 0;
+    --pagefind-ui-font: var(--font-body);
+  }
+
+  .search-status,
+  #search :global(.pagefind-ui__message) {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+
+  #search :global(.pagefind-ui__search-input) {
+    height: 2.75rem;
+    padding-inline: 2.25rem 4.75rem;
+    font-size: 1rem;
+    font-weight: 400;
+  }
+
+  #search :global(.pagefind-ui__search-input::placeholder) {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+
+  #search :global(.pagefind-ui__form::before) {
+    top: 0.875rem;
+    left: 0.75rem;
+  }
+
+  #search :global(.pagefind-ui__search-clear) {
+    height: 2.375rem;
+    padding-inline: 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  #search :global(.pagefind-ui__results-area) {
+    margin-top: 0.875rem;
+  }
+
+  #search :global(.pagefind-ui__message) {
+    height: auto;
+    padding: 0.375rem 0;
+  }
+
+  #search :global(.pagefind-ui__results) {
+    display: grid;
+    gap: 1.375rem;
+    margin: 0.75rem 0 0;
+  }
+
+  #search :global(.pagefind-ui__result) {
+    padding: 0;
+    border: 0;
+  }
+
+  #search :global(.pagefind-ui__result-inner) {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  #search :global(.pagefind-ui__result-title) {
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+
+  #search :global(.pagefind-ui__result-excerpt) {
+    min-width: 0;
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+  }
+
+  #search :global(.pagefind-ui__result-nested .pagefind-ui__result-link::before) {
+    content: none;
+  }
+
+  #search :global(mark) {
+    background: var(--color-accent-soft);
+    color: var(--color-text);
+  }
+
+  #search :global(.pagefind-ui__button) {
+    width: auto;
+    min-height: 2.5rem;
+    margin-top: 1.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+</style>

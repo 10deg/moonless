@@ -10,8 +10,7 @@
 // a key here first, then to each locale under `src/i18n/`. Keys are flat and
 // dotted; `{name}` placeholders are filled in by `t()`.
 //
-// Two values carry inline `<code>` markup and are rendered with `set:html`.
-// They are theme-authored, never user input.
+// The comment fallback accepts a theme-authored link rendered with `set:html`.
 //
 // Note: values are deliberately *not* `as const` — widening them to `string`
 // is what lets other locales satisfy `UIStrings`.
@@ -22,6 +21,8 @@ export const en = {
   'nav.about': 'About',
   'nav.works': 'Works',
   'nav.blog': 'Blog',
+  'nav.photos': 'Photos',
+  'nav.pieces': 'Pieces',
   'nav.search': 'Search',
   'nav.label': 'Main navigation',
   'nav.brandHome': '{site} home',
@@ -35,29 +36,20 @@ export const en = {
 
   // Pagination
   'pagination.label': 'Pagination',
-  'pagination.newer': '← Newer',
-  'pagination.older': 'Older →',
+  'pagination.newer': 'Newer',
+  'pagination.older': 'Older',
   'pagination.status': 'Page {current} of {total}',
 
   // Home — labels and links only; the page's own copy lives in index.astro
-  'home.primaryLinks': 'Primary links',
-  'home.viewWorks': 'View works',
-  'home.readNotes': 'Read notes',
-  'home.latestWorksEyebrow': 'Latest works',
   'home.allWorks': 'All works',
-  'home.workTech': '{title} technology',
-  'home.worksEmpty': 'Published projects will appear here.',
-  'home.latestBlogEyebrow': 'Latest blog',
+  'home.worksEmpty': 'No works yet.',
   'home.allPosts': 'All posts',
-  'home.postsEmpty': 'Published notes will appear here.',
+  'home.postsEmpty': 'No notes yet.',
 
   // Blog index
   'blog.title': 'Blog',
   'blog.titlePaged': 'Blog · Page {page}',
-  'blog.eyebrow': 'Blog',
-  'blog.listLabel': 'Blog posts',
-  'blog.empty': 'No notes yet. New posts will appear here once published.',
-  'blog.tagsEyebrow': 'Tags',
+  'blog.empty': 'No posts yet.',
   'blog.tagsNavLabel': 'Blog tags',
 
   // Tag archive — every string here is generated from the tag, so it stays
@@ -65,15 +57,9 @@ export const en = {
   'tag.title': 'Posts tagged “{tag}”',
   'tag.titlePaged': 'Posts tagged “{tag}” · Page {page}',
   'tag.description': 'Blog posts tagged {tag} on {site}.',
-  'tag.eyebrow': 'Tag',
-  'tag.lead': 'Notes collected under the {tag} tag.',
-  'tag.listLabel': '{tag} posts',
-  'tag.moreTagsEyebrow': 'More tags',
-  'tag.otherTagsNavLabel': 'Other blog tags',
   'tag.allPosts': 'All posts',
 
   // Blog post
-  'post.eyebrow': 'Blog',
   'post.readingTime': '{minutes} min read',
   'post.tocLabel': 'Table of contents',
   'post.contentsEyebrow': 'Contents',
@@ -95,25 +81,22 @@ export const en = {
 
   // Works
   'works.title': 'Works',
-  'works.eyebrow': 'Works',
-  'works.listLabel': 'Selected works',
-  'works.empty': 'No projects yet. New work will appear here once published.',
-  'work.eyebrow': 'Work',
+  'works.empty': 'No works yet.',
   'work.visit': 'Visit project',
   'work.repository': 'View repository',
-  'work.stackEyebrow': 'Stack',
+
+  'photos.title': 'Photos',
+  'photos.empty': 'No photos yet.',
+  'pieces.title': 'Pieces',
+  'pieces.empty': 'No pieces yet.',
 
   // About — section labels only; the biography copy lives in about/index.astro
   'about.title': 'About',
-  'about.eyebrow': 'About',
-  'about.ledgerLabel': 'Experience summary',
 
   // Search
   'search.title': 'Search',
-  'search.eyebrow': 'Search',
-  'search.sectionLabel': 'Site search',
-  'search.fallback':
-    'The search index is generated at build time. Run <code>npm run build</code> and preview the site to try it — it is not available on the dev server.',
+  'search.fallback': 'Search is temporarily unavailable.',
+  'search.noscript': 'Search requires JavaScript.',
 
   // 404 — a theme-owned page, so its copy belongs here
   'notFound.title': 'Page not found',

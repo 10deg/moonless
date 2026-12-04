@@ -45,8 +45,8 @@
       const makeDrop = (initial) => ({
         x: rand(-40, width + 80),
         y: initial ? rand(-height, height) : rand(-80, -10),
-        length: rand(9, 22),
-        speed: rand(420, 850),
+        length: rand(9, 42),
+        speed: rand(420, 900),
         alpha: rand(0.08, 0.28),
         lineWidth: rand(0.5, 1.1),
       });
@@ -71,7 +71,7 @@
       };
 
       const buildRain = () => {
-        const count = Math.round(Math.min(200, Math.max(55, (width * height) / 9000)));
+        const count = Math.round(Math.min(200, Math.max(55, (width * height) / 8000)));
         rain = Array.from({ length: count }, () => makeDrop(true));
       };
 
@@ -94,25 +94,36 @@
           const tint = star.warm ? '255, 238, 214' : '220, 232, 255';
 
           if (star.bright) {
-            const flare = 3.5 + star.radius * 4.5;
             const glow = ctx.createRadialGradient(x, y, 0, x, y, star.radius * 7);
-            glow.addColorStop(0, `rgba(${tint}, ${alpha * 0.55})`);
-            glow.addColorStop(0.35, `rgba(${tint}, ${alpha * 0.16})`);
+            glow.addColorStop(0, `rgba(${tint}, ${alpha * 0.42})`);
+            glow.addColorStop(0.3, `rgba(${tint}, ${alpha * 0.12})`);
             glow.addColorStop(1, `rgba(${tint}, 0)`);
             ctx.fillStyle = glow;
             ctx.beginPath();
             ctx.arc(x, y, star.radius * 7, 0, Math.PI * 2);
             ctx.fill();
 
-            // A four-point cross for the handful of bright stars.
-            ctx.strokeStyle = `rgba(${tint}, ${alpha * 0.62})`;
-            ctx.lineWidth = 0.7;
+            // Taper both axes and let their light fall off from the shared core.
+            const reach = 6 + star.radius * 5;
+            const halfWidth = star.radius * 0.55;
+            const spike = ctx.createRadialGradient(x, y, 0, x, y, reach);
+            spike.addColorStop(0, `rgba(${tint}, ${alpha * 0.95})`);
+            spike.addColorStop(0.25, `rgba(${tint}, ${alpha * 0.44})`);
+            spike.addColorStop(0.55, `rgba(${tint}, ${alpha * 0.16})`);
+            spike.addColorStop(1, `rgba(${tint}, 0)`);
+            ctx.fillStyle = spike;
             ctx.beginPath();
-            ctx.moveTo(x - flare, y);
-            ctx.lineTo(x + flare, y);
-            ctx.moveTo(x, y - flare);
-            ctx.lineTo(x, y + flare);
-            ctx.stroke();
+            ctx.moveTo(x - reach, y);
+            ctx.lineTo(x, y - halfWidth);
+            ctx.lineTo(x + reach, y);
+            ctx.lineTo(x, y + halfWidth);
+            ctx.closePath();
+            ctx.moveTo(x, y - reach);
+            ctx.lineTo(x + halfWidth, y);
+            ctx.lineTo(x, y + reach);
+            ctx.lineTo(x - halfWidth, y);
+            ctx.closePath();
+            ctx.fill();
           }
 
           ctx.fillStyle = `rgba(${tint}, ${alpha})`;

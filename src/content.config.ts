@@ -32,4 +32,32 @@ const blog = defineCollection({
     }),
 });
 
-export const collections = { works, blog };
+const photos = defineCollection({
+  loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/photos' }),
+  schema: ({ image }) =>
+    z.object({
+      photo: image(),
+      alt: z.string().trim().min(1),
+      title: z.string().optional(),
+      publishDate: z.coerce.date(),
+      takenOn: z.coerce.date().optional(),
+      location: z.string().optional(),
+      camera: z.string().optional(),
+      settings: z.string().optional(),
+      draft: z.boolean().default(false),
+    }),
+});
+
+const pieces = defineCollection({
+  loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/pieces' }),
+  schema: z.object({
+    title: z.string().optional(),
+    publishDate: z.coerce.date().optional(),
+    order: z.number().optional(),
+    align: z.enum(['start', 'center', 'end']).optional(),
+    offset: z.number().min(0).max(48).optional(),
+    draft: z.boolean().default(false),
+  }),
+});
+
+export const collections = { works, blog, photos, pieces };

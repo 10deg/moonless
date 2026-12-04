@@ -14,7 +14,7 @@ export const SITE = {
   /** English subtitle shown under the brand and above the home page title. */
   subtitle: 'Moonless Nights',
   /** Default meta description for pages that don't set their own. */
-  description: '无月夜 · Moonless Nights — 星空与雨夜下的项目与笔记。',
+  description: '无月夜 · Moonless Nights',
   /** Description of the RSS feed at /rss.xml. */
   rssDescription: '无月夜 · Moonless Nights 的项目与笔记。',
   /** Default social share image, relative to the site root (see public/). */
@@ -22,8 +22,6 @@ export const SITE = {
   /** Post author, emitted in JSON-LD BlogPosting structured data.
    *  Leave empty ('') to omit the author field. */
   author: '10deg',
-  /** Footer credit line. */
-  footerText: '© 2026 无月夜',
 } as const;
 
 /** Icons bundled with the theme — see `src/components/SocialLinks.astro`. */
@@ -107,8 +105,10 @@ export type NavItem =
  *  `label` instead — one of the two is required. */
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: '/', labelKey: 'nav.home' },
-  { href: '/about/', labelKey: 'nav.about' },
-  { href: '/works/', labelKey: 'nav.works' },
   { href: '/blog/', labelKey: 'nav.blog' },
+  { href: '/works/', labelKey: 'nav.works' },
+  { href: '/photos/', labelKey: 'nav.photos' },
+  { href: '/pieces/', labelKey: 'nav.pieces' },
+  { href: '/about/', labelKey: 'nav.about' },
   { href: '/search/', labelKey: 'nav.search' },
 ];

@@ -1,0 +1,120 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatDate, t } from '../../i18n';
+
+const pieces = (await getCollection('pieces', ({ data }) => !data.draft)).sort((a, b) => {
+  const order = (a.data.order ?? Number.MAX_VALUE) - (b.data.order ?? Number.MAX_VALUE);
+  const date =
+    (b.data.publishDate?.valueOf() ?? -Number.MAX_VALUE) -
+    (a.data.publishDate?.valueOf() ?? -Number.MAX_VALUE);
+  return order || date || a.id.localeCompare(b.id);
+});
+
+const alignments = ['start', 'end', 'center'] as const;
+const offsets = [0, 12, 6, 20];
+const entries = await Promise.all(
+  pieces.map(async (entry, index) => {
+    const { Content } = await render(entry);
+    return {
+      ...entry,
+      Content,
+      align: entry.data.align ?? alignments[index % alignments.length],
+      offset: entry.data.offset ?? offsets[index % offsets.length],
+    };
+  }),
+);
+---
+
+<BaseLayout title={t('pieces.title')}>
+  <section
+    class="section archive"
+    aria-labelledby="pieces-title"
+    data-pagefind-body={entries.length > 0 || undefined}
+  >
+    <h1 id="pieces-title" class="section-title">{t('pieces.title')}</h1>
+    {
+      entries.length > 0 ? (
+        <div class="pieces">
+          {entries.map(({ id, data, Content, align, offset }) => (
+            <article class="piece" id={`piece-${id}`} style={{ '--piece-offset': `${offset}px` }}>
+              <div class="piece-text" data-align={align}>
+                {data.title && <h2>{data.title}</h2>}
+                <div class="prose">
+                  <Content />
+                </div>
+                {data.publishDate && (
+                  <p class="entry-meta">
+                    <a href={`#piece-${id}`}>
+                      <time datetime={data.publishDate.toISOString()}>
+                        {formatDate(data.publishDate, 'short')}
+                      </time>
+                    </a>
+                  </p>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p class="archive-empty" data-pagefind-ignore>
+          {t('pieces.empty')}
+        </p>
+      )
+    }
+  </section>
+</BaseLayout>
+
+<style>
+  .pieces {
+    columns: 2;
+    column-gap: clamp(2rem, 7vw, 6rem);
+  }
+
+  .piece {
+    display: inline-block;
+    width: 100%;
+    padding-block: var(--piece-offset) clamp(1.5rem, 3vw, 2.5rem);
+    break-inside: avoid;
+    scroll-margin-top: var(--anchor-offset);
+  }
+
+  .piece-text {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.55rem;
+    width: 91%;
+  }
+
+  .piece-text[data-align='center'] {
+    margin-inline: auto;
+  }
+
+  .piece-text[data-align='end'] {
+    margin-inline-start: auto;
+  }
+
+  .piece-text h2 {
+    max-width: none;
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 680px) {
+    .pieces {
+      columns: 1;
+    }
+
+    .piece {
+      padding-block-start: 0;
+    }
+
+    .piece-text {
+      width: 100%;
+    }
+  }
+</style>

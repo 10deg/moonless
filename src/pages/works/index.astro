@@ -2,8 +2,7 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { withBase } from '../../lib/url';
-import { SITE } from '../../consts';
-import { t } from '../../i18n';
+import { formatDate, t } from '../../i18n';
 
 const works = (await getCollection('works')).sort((a, b) => {
   const orderA = a.data.order ?? Number.MAX_SAFE_INTEGER;
@@ -13,31 +12,29 @@ const works = (await getCollection('works')).sort((a, b) => {
 });
 ---
 
-<BaseLayout title={t('works.title')} description={`Projects and case studies — ${SITE.title}.`}>
-  <section class="page-head section">
-    <p class="eyebrow">{t('works.eyebrow')}</p>
-    <h1>Selected work.</h1>
-    <p class="lead">Projects, experiments, and things I've built.</p>
-  </section>
-
-  <section class="section" aria-label={t('works.listLabel')}>
+<BaseLayout title={t('works.title')}>
+  <section class="section archive archive-narrow" aria-labelledby="works-title">
+    <h1 id="works-title" class="section-title">{t('works.title')}</h1>
     {
       works.length > 0 ? (
-        <div class="work-list">
-          {works.map((work) => (
-            <article class="work-card">
-              <p class="entry-meta">{work.data.tech.join(' / ')}</p>
+        <div class="entry-list">
+          {works.map(({ id, data }) => (
+            <article class="entry-row">
               <h2>
-                <a href={withBase(`/works/${work.id}/`)}>{work.data.title}</a>
+                <a href={withBase(`/works/${id}/`)}>{data.title}</a>
               </h2>
-              <p>{work.data.description}</p>
+              {data.description && <p>{data.description}</p>}
+              <div class="entry-meta">
+                <time datetime={data.publishDate.toISOString()}>
+                  {formatDate(data.publishDate, 'short')}
+                </time>
+                {data.tech.length > 0 && <span>{data.tech.join(' / ')}</span>}
+              </div>
             </article>
           ))}
         </div>
       ) : (
-        <div class="empty-state compact">
-          <p>{t('works.empty')}</p>
-        </div>
+        <p class="archive-empty">{t('works.empty')}</p>
       )
     }
   </section>

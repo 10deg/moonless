@@ -1,0 +1,54 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import { formatDate, readingTime, t } from '../i18n';
+import { withBase } from '../lib/url';
+
+interface Props {
+  posts: CollectionEntry<'blog'>[];
+  tags: string[];
+  currentTag?: string;
+}
+
+const { posts, tags, currentTag } = Astro.props;
+const entries = await Promise.all(
+  posts.map(async (post) => {
+    const { remarkPluginFrontmatter } = await render(post);
+    return { post, duration: readingTime(remarkPluginFrontmatter.minutesRead) };
+  }),
+);
+---
+
+{
+  (currentTag || tags.length > 0) && (
+    <nav class="archive-tags quiet-links" aria-label={t('blog.tagsNavLabel')}>
+      {currentTag && <a href={withBase('/blog/')}>{t('tag.allPosts')}</a>}
+      {tags.map((tag) => (
+        <a href={withBase(`/blog/tags/${tag}/`)}>{tag}</a>
+      ))}
+    </nav>
+  )
+}
+
+{
+  entries.length > 0 ? (
+    <div class="entry-list">
+      {entries.map(({ post, duration }) => (
+        <article class="entry-row">
+          <h2>
+            <a href={withBase(`/blog/${post.id}/`)}>{post.data.title}</a>
+          </h2>
+          {post.data.description && <p>{post.data.description}</p>}
+          <div class="entry-meta">
+            <time datetime={post.data.publishDate.toISOString()}>
+              {formatDate(post.data.publishDate, 'short')}
+            </time>
+            {duration && <span>{duration}</span>}
+            {post.data.tags.length > 0 && <span>{post.data.tags.join(' / ')}</span>}
+          </div>
+        </article>
+      ))}
+    </div>
+  ) : (
+    <p class="archive-empty">{t('blog.empty')}</p>
+  )
+}

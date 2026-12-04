@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="无月夜">
   <rect width="128" height="128" rx="28" fill="#070b16"/>
-  <path d="M64 22c3 23 19 39 42 42-23 3-39 19-42 42-3-23-19-39-42-42 23-3 39-19 42-42Z" fill="#a6c8ff"/>
+  <path d="M64 22a42 42 0 0 0 0 84" fill="none" stroke="#a6c8ff" stroke-width="4.5" opacity=".45"/>
+  <path d="M64 22a42 42 0 0 1 0 84Z" fill="#a6c8ff"/>
 </svg>

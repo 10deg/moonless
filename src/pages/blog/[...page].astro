@@ -1,11 +1,10 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { getCollection } from 'astro:content';
 import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import BlogList from '../../components/BlogList.astro';
 import Pagination from '../../components/Pagination.astro';
-import { withBase } from '../../lib/url';
-import { SITE } from '../../consts';
-import { formatDate, readingTime, t } from '../../i18n';
+import { t } from '../../i18n';
 
 export const getStaticPaths = (async ({ paginate }) => {
   const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
@@ -18,74 +17,15 @@ export const getStaticPaths = (async ({ paginate }) => {
 }) satisfies GetStaticPaths;
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
-
-const { page, allTags } = Astro.props;
-const posts = page.data;
-
-const readingTimes = new Map(
-  await Promise.all(
-    posts.map(async (post) => {
-      const { remarkPluginFrontmatter } = await render(post);
-      return [post.id, readingTime(remarkPluginFrontmatter.minutesRead)] as const;
-    }),
-  ),
-);
-
+const { page, allTags }: Props = Astro.props;
 const pageTitle =
   page.currentPage === 1 ? t('blog.title') : t('blog.titlePaged', { page: page.currentPage });
 ---
 
-<BaseLayout title={pageTitle} description={`Notes and writing — ${SITE.title}.`}>
-  <section class="page-head section">
-    <p class="eyebrow">{t('blog.eyebrow')}</p>
-    <h1>Notes on software and process.</h1>
-    <p class="lead">Short pieces, longer write-ups, and things I want to remember.</p>
-  </section>
-
-  <section
-    class:list={['section', 'content-index', { 'no-sidebar': allTags.length === 0 }]}
-    aria-label={t('blog.listLabel')}
-  >
-    {
-      allTags.length > 0 && (
-        <div class="index-sidebar">
-          <p class="eyebrow">{t('blog.tagsEyebrow')}</p>
-          <nav class="tag-cloud" aria-label={t('blog.tagsNavLabel')}>
-            {allTags.map((tag) => (
-              <a href={withBase(`/blog/tags/${tag}/`)}>{tag}</a>
-            ))}
-          </nav>
-        </div>
-      )
-    }
-
-    <div>
-      {
-        posts.length > 0 ? (
-          <div class="entry-list">
-            {posts.map((post) => (
-              <article class="entry-card">
-                <div class="entry-meta">
-                  <time datetime={post.data.publishDate.toISOString()}>
-                    {formatDate(post.data.publishDate, 'short')}
-                  </time>
-                  <span>{readingTimes.get(post.id)}</span>
-                  <span>{post.data.tags.join(' / ')}</span>
-                </div>
-                <h2>
-                  <a href={withBase(`/blog/${post.id}/`)}>{post.data.title}</a>
-                </h2>
-                <p>{post.data.description}</p>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div class="empty-state compact">
-            <p>{t('blog.empty')}</p>
-          </div>
-        )
-      }
-      <Pagination page={page} />
-    </div>
+<BaseLayout title={pageTitle}>
+  <section class="section archive archive-narrow" aria-labelledby="blog-title">
+    <h1 id="blog-title" class="section-title">{t('blog.title')}</h1>
+    <BlogList posts={page.data} tags={allTags} />
+    <Pagination page={page} />
   </section>
 </BaseLayout>

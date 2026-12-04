@@ -93,9 +93,9 @@ const isActive = (href: string) => {
     <header class="site-header">
       <a class="brand" href={withBase('/')} aria-label={t('nav.brandHome', { site: siteName })}>
         <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M12 2c.7 5.4 4.6 9.3 10 10-5.4.7-9.3 4.6-10 10-.7-5.4-4.6-9.3-10-10 5.4-.7 9.3-4.6 10-10Z"
-            fill="currentColor"></path>
+          <path d="M12 2.5a9.5 9.5 0 0 0 0 19" fill="none" stroke="currentColor" opacity=".45"
+          ></path>
+          <path d="M12 2.5a9.5 9.5 0 0 1 0 19Z" fill="currentColor"></path>
         </svg>
         <span class="brand-text">
           <span class="brand-name">{siteName}</span>
@@ -152,7 +152,6 @@ const isActive = (href: string) => {
     </main>
 
     <footer class="site-footer">
-      <p>{SITE.footerText}</p>
       <div class="footer-links">
         <a href={withBase('/blog/')}>{t('footer.notes')}</a>
         <a href="https://github.com/10deg/moonless" target="_blank" rel="noopener noreferrer">
