@@ -1,3 +1,18 @@
+import catalog from '../data/hipparcos.bin?url&inline';
+import connections from '../data/constellations.bin?url&inline';
+import { settings } from './sky-settings';
+import { frameStars, projectStars, randomDirection } from './stars';
+
+// This module lives for one document, including Astro client navigations.
+// Inline the small catalogue so the first frame never waits on a data request.
+function decode(url: string) {
+  const bytes = Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0));
+  return new DataView(bytes.buffer);
+}
+const starData = decode(catalog);
+const lines = decode(connections);
+let sky = projectStars(starData, randomDirection());
+
 // Generate optical profiles just once. All stars share the same spike orientation,
 // as they would through the same aperture. Sizes below are in CSS pixels.
 type Tint = [number, number, number];
@@ -22,7 +37,7 @@ function sprite(width: number, height: number, sample: (x: number, y: number) =>
   return image;
 }
 
-function starlight(tint: Tint, bright: boolean) {
+function starlight(tint: Tint, bright: boolean, spikes = true) {
   const size = bright ? 128 : 24;
   return sprite(size, size, (u, v) => {
     const x = (u + 0.075 * v) / 2;
@@ -38,7 +53,7 @@ function starlight(tint: Tint, bright: boolean) {
     // Narrow diffraction arms with fading side lobes. Slight wavelength offsets
     // give the outer fringes a trace of colour while the core saturates white.
     const distance = Math.min(Math.abs(x), Math.abs(y));
-    const arm = Math.exp(-((distance / (0.41 + r * 0.007)) ** 2)) / (1 + (r / 5) ** 2);
+    const arm = spikes ? Math.exp(-((distance / (0.41 + r * 0.007)) ** 2)) / (1 + (r / 5) ** 2) : 0;
     const channel = (colour: number, frequency: number) =>
       core + colour * (halo + arm * (0.67 + 0.16 * Math.cos(frequency * r)));
     return [channel(tint[0], 1.44), channel(tint[1], 1.69), channel(tint[2], 1.92)];
@@ -70,7 +85,11 @@ export function createSky(canvas: HTMLCanvasElement) {
     [0.95, 0.96, 1],
     [1, 0.83, 0.66],
   ];
-  const stars = colours.map((tint) => [starlight(tint, false), starlight(tint, true)]);
+  const stars = colours.map((tint) => ({
+    faint: starlight(tint, false),
+    bright: starlight(tint, true),
+    round: starlight(tint, true, false),
+  }));
   const trails = [2.1, 1.65, 3.2].map((blur) => [streak(false, blur), streak(true, blur)]);
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let width = 0;
@@ -79,74 +98,86 @@ export function createSky(canvas: HTMLCanvasElement) {
   let time = 0;
   let last = 0;
   let frame = 0;
-  let scroll = window.scrollY;
 
   function makeStars() {
-    const count = Math.round(Math.min(850, Math.max(95, (width * height) / 3200)));
-    const brightCount = Math.max(3, Math.round(count / 32));
-    return Array.from({ length: count }, (_, i) => {
-      const bright = i < brightCount;
-      const colour = Math.random();
-      const magnitude = Math.random() ** 3;
-      return {
-        image: stars[colour < 0.48 ? 0 : colour < 0.87 ? 1 : 2][bright ? 1 : 0],
-        size: bright ? random(35, 65) : 6 + 9 * magnitude,
-        brightness: bright ? random(0.69, 0.97) : 0.23 + 0.55 * magnitude,
-        x: bright ? ((i + random(0.12, 0.88)) * width) / brightCount : random(0, width),
-        y: random(0, height * 1.18),
-        depth: random(0.025, 0.09),
-        phase: random(0, Math.PI * 2),
-        frequency: random(0.7, 2.4),
-      };
-    });
+    const { visible, segments } = frameStars(
+      sky,
+      width,
+      height,
+      settings.magnitude,
+      settings.lines ? lines : undefined,
+    );
+    const path = new Path2D();
+    for (const [a, b] of segments) {
+      path.moveTo(a.x, a.y);
+      path.lineTo(b.x, b.y);
+    }
+    const points = visible.map((star) => ({
+      ...star,
+      image: stars[star.tint][star.bright ? (settings.spikes ? 'bright' : 'round') : 'faint'],
+    }));
+    return { points, path };
   }
 
-  function makeRain() {
-    const count = Math.round(Math.min(720, Math.max(90, (width * height) / 3050)));
-    return Array.from({ length: count }, () => {
-      const depth = Math.random() ** 2;
-      const bucket = depth < 0.18 ? 0 : depth < 0.78 ? 1 : 2;
-      const speed = (310 + depth * 880) * random(0.8, 1.15);
-      return {
-        x: random(-12, width + 12),
-        y: random(-30, height + 30),
-        speed,
-        length: speed * random(0.019, 0.035),
-        width: (2.3 + depth * 3.9) * random(0.85, 1.22),
-        brightness: random(0.16, 0.38) * [0.54, 1, 0.66][bucket],
-        slope: random(0.155, 0.245),
-        images: trails[bucket],
-        phase: random(0, 2 * Math.PI),
-      };
-    });
+  function makeDrop() {
+    const depth = Math.random() ** 2;
+    const bucket = depth < 0.18 ? 0 : depth < 0.78 ? 1 : 2;
+    const speed = (310 + depth * 880) * random(0.8, 1.15);
+    return {
+      x: random(-12, width + 12),
+      y: random(-30, height + 30),
+      speed,
+      length: speed * random(0.019, 0.035),
+      width: (2.3 + depth * 3.9) * random(0.85, 1.22),
+      brightness: random(0.16, 0.38) * [0.54, 1, 0.66][bucket],
+      slope: random(0.155, 0.245),
+      images: trails[bucket],
+      phase: random(0, 2 * Math.PI),
+    };
   }
-  let field: ReturnType<typeof makeStars> = [];
-  let drops: ReturnType<typeof makeRain> = [];
+  let field: ReturnType<typeof makeStars>;
+  const drops: ReturnType<typeof makeDrop>[] = [];
+
+  function adjustRain() {
+    const base = Math.round(Math.min(720, Math.max(90, (width * height) / 3050)));
+    const count = Math.round((base * settings.density) / 100);
+    while (drops.length < count) drops.push(makeDrop());
+    drops.length = count;
+  }
 
   function drawStars(context: CanvasRenderingContext2D) {
-    const parallax = motion.matches ? 0 : scroll;
+    if (settings.lines) {
+      context.strokeStyle = 'rgba(166, 200, 255, 0.28)';
+      context.lineWidth = 0.85;
+      context.stroke(field.path);
+    }
     context.globalCompositeOperation = 'lighter';
-    for (const star of field) {
-      const y = wrap(star.y - parallax * star.depth + 30, height * 1.18 + 60) - 30;
-      if (y > height + 32) continue;
+    for (const star of field.points) {
       const phase = time * star.frequency + star.phase;
-      const shimmer = 0.86 + 0.08 * Math.sin(phase) + 0.045 * Math.sin(phase * 3.73 + star.phase);
+      const shimmer = settings.twinkle
+        ? 0.86 + 0.08 * Math.sin(phase) + 0.045 * Math.sin(phase * 3.73 + star.phase)
+        : 0.86;
       context.globalAlpha = star.brightness * shimmer;
       const side = star.size;
-      context.drawImage(star.image, star.x - side / 2, y - side / 2, side, side);
+      context.drawImage(star.image, star.x - side / 2, star.y - side / 2, side, side);
     }
     context.globalCompositeOperation = 'source-over';
   }
 
   function drawRain(context: CanvasRenderingContext2D, dt: number) {
+    dt *= settings.speed / 100;
     const wind = 0.047 * Math.sin(time * 1.16) + 0.025 * Math.sin(time * 0.53);
     for (const drop of drops) {
+      const length = drop.length * (settings.length / 100);
+      // Longer trails should leave the viewport completely before wrapping.
+      const marginY = Math.max(30, length / 2);
+      const marginX = Math.max(12, length * 0.2);
       const angle = drop.slope + wind + 0.024 * Math.sin(time * 1.9 + drop.y / 190);
-      drop.x = wrap(drop.x - dt * drop.speed * angle + 12, width + 24) - 12;
+      drop.x = wrap(drop.x - dt * drop.speed * angle + marginX, width + 2 * marginX) - marginX;
       drop.y += dt * drop.speed;
-      if (drop.y > height + 30) {
-        drop.y -= height + 60;
-        drop.x = random(-12, width + 12);
+      if (drop.y > height + marginY) {
+        drop.y -= height + 2 * marginY;
+        drop.x = random(-marginX, width + marginX);
       }
       // Rain catches the warm light in the upper right, fading further away.
       const light = Math.exp(-((drop.x / width - 0.86) ** 2 * 5 + (drop.y / height) ** 2 * 3));
@@ -156,9 +187,9 @@ export function createSky(canvas: HTMLCanvasElement) {
       context.drawImage(
         drop.images[light > 0.4 ? 1 : 0],
         -drop.width / 2,
-        -drop.length / 2,
+        -length / 2,
         drop.width,
-        drop.length,
+        length,
       );
     }
   }
@@ -185,13 +216,39 @@ export function createSky(canvas: HTMLCanvasElement) {
 
   const sync = () => {
     cancelAnimationFrame(frame);
-    scroll = window.scrollY;
+    frame = 0;
+    canvas.toggleAttribute('data-constellations', settings.lines);
     if (document.hidden) return;
     draw(0);
-    if (!motion.matches) {
+    if (
+      !motion.matches &&
+      (settings.twinkle || document.documentElement.dataset.theme === 'rain')
+    ) {
       last = performance.now();
       frame = requestAnimationFrame(tick);
     }
+  };
+
+  const shuffle = () => {
+    sky = projectStars(starData, randomDirection());
+    field = makeStars();
+    draw(0);
+  };
+
+  let previous = settings;
+  const applySettings = () => {
+    if (
+      settings.magnitude !== previous.magnitude ||
+      settings.lines !== previous.lines ||
+      settings.spikes !== previous.spikes
+    ) {
+      field = makeStars();
+    }
+    if (settings.density !== previous.density) adjustRain();
+    // A moving scene picks up slider changes on the next frame without restarting its clock.
+    if (settings.twinkle !== previous.twinkle || settings.lines !== previous.lines) sync();
+    else if (!frame && !document.hidden) draw(0);
+    previous = settings;
   };
 
   const resize = () => {
@@ -200,8 +257,9 @@ export function createSky(canvas: HTMLCanvasElement) {
     dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
+    drops.length = 0;
     field = makeStars();
-    drops = makeRain();
+    adjustRain();
     sync();
   };
 
@@ -210,14 +268,12 @@ export function createSky(canvas: HTMLCanvasElement) {
     clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(resize, 140);
   };
-  const onScroll = () => {
-    scroll = window.scrollY;
-  };
   const listeners = new AbortController();
   const options = { signal: listeners.signal };
   window.addEventListener('resize', onResize, options);
-  window.addEventListener('scroll', onScroll, { ...options, passive: true });
   window.addEventListener('themechange', sync, options);
+  window.addEventListener('skyshuffle', shuffle, options);
+  window.addEventListener('skysettingschange', applySettings, options);
   document.addEventListener('visibilitychange', sync, options);
   motion.addEventListener('change', sync, options);
   resize();

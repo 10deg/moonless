@@ -1,0 +1,16 @@
+The moonlit sky makes use of the Hipparcos and Tycho Catalogues
+(ESA, 1997, ESA SP-1200), Hipparcos Main Catalogue, I/239/hip_main.
+Access via VizieR, CDS, Strasbourg, France, through the Harvard CfA mirror.
+https://vizier.cfa.harvard.edu/ftp/cats/I/239/
+https://hipparcos-tools.cosmos.esa.int/pstex/sect2_01.pdf
+
+Moonless uses the 8,874 entries with Johnson V <= 6.50. Positions (ICRS,
+epoch J1991.25) are quantized for screen display. B-V selects one of three
+tints. Stellar brightness is compressed for display.
+
+Constellation lines © Stellarium team, Modern sky culture, version 25.4.
+https://github.com/Stellarium/stellarium/tree/v25.4/skycultures/modern
+Moonless converted the lines to pairs of star indices and omitted segments
+with endpoints fainter than magnitude 6.50. The original and adapted line
+data (src/data/constellations.bin) are licensed under CC BY-SA 4.0.
+https://creativecommons.org/licenses/by-sa/4.0/

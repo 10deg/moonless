@@ -16,21 +16,3 @@ export function remarkReadingTime() {
     data.astro.frontmatter.minutesRead = Math.max(1, Math.ceil(readingTime.minutes));
   };
 }
-
-// Preserve hard breaks for short verse excerpts. Ordinary prose uses its description.
-export function remarkVerseExcerpt() {
-  return (tree, { data }) => {
-    const first = tree.children.find((node) => node.type === 'paragraph');
-    if (!first?.children.some((node) => node.type === 'break')) return;
-    const lines = [''];
-    for (const child of first.children) {
-      if (child.type === 'break') {
-        if (lines.length === 4) break;
-        lines.push('');
-      } else {
-        lines[lines.length - 1] += toString(child);
-      }
-    }
-    data.astro.frontmatter.verseExcerpt = lines.join('\n');
-  };
-}

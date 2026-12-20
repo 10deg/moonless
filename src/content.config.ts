@@ -4,6 +4,16 @@ import { z } from 'astro/zod';
 
 // Astro 7 Content Layer API: each collection declares a `loader`.
 // Authors add Markdown/MDX files under the `base` directories below.
+const home = defineCollection({
+  loader: glob({ pattern: 'index.md', base: './src/content/home' }),
+  schema: z.object({
+    title: z.string().trim().optional(),
+    byline: z.string().trim().optional(),
+    date: z.coerce.date().nullish(),
+    location: z.string().trim().optional(),
+  }),
+});
+
 const works = defineCollection({
   loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/works' }),
   schema: ({ image }) =>
@@ -82,4 +92,4 @@ const about = defineCollection({
   }),
 });
 
-export const collections = { works, blog, photos, pieces, about };
+export const collections = { home, works, blog, photos, pieces, about };

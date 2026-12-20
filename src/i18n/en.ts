@@ -2,9 +2,7 @@
 //
 // **Scope: UI chrome only.** Navigation, pagination, section labels, button and
 // link labels, aria labels, generated strings, and the theme-owned 404 page.
-// Placeholder prose on the home and about pages is *not* here: it lives in the
-// `.astro` files, where you would edit it anyway. Keeping the split means a new
-// locale is ~60 short strings rather than a rewrite of the demo copy.
+// Home and About copy lives in the corresponding src/content folders.
 //
 // This file also defines the *shape* every other dictionary must match, so add
 // a key here first, then to each locale under `src/i18n/`. Keys are flat and
@@ -29,6 +27,20 @@ export const en = {
   'theme.toRain': 'Moonlit sky · Switch to a moonless rainy night',
   'theme.toStars': 'Moonless night · Switch to a moonlit sky',
   'theme.auto': 'Following Shanghai weather',
+  'sky.settings': 'Background settings',
+  'sky.stars': 'Moon',
+  'sky.rain': 'Rain',
+  'sky.magnitude': 'Limiting magnitude',
+  'sky.unit': ' mag',
+  'sky.lines': 'Constellation lines',
+  'sky.spikes': 'Star spikes',
+  'sky.twinkle': 'Twinkling',
+  'sky.density': 'Rain density',
+  'sky.speed': 'Fall speed',
+  'sky.length': 'Streak length',
+  'sky.reset': 'Reset defaults',
+  'sky.shuffle': 'Random sky',
+  'sky.credits': 'Star chart credits',
   'social.label': 'Social links',
 
   // Pagination
@@ -36,8 +48,6 @@ export const en = {
   'pagination.newer': 'Newer',
   'pagination.older': 'Older',
   'pagination.status': 'Page {current} of {total}',
-
-  'home.read': 'Read more',
 
   // Blog index
   'blog.title': 'Blog',
@@ -85,7 +95,7 @@ export const en = {
   'pieces.title': 'Pieces',
   'pieces.empty': 'No pieces yet.',
 
-  // About — section labels only; the biography copy lives in about/index.astro
+  // About
   'about.title': 'About',
   'about.source': 'Site source',
 

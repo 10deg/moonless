@@ -9,27 +9,23 @@ const day = date.toISOString().slice(0, 10);
 
 <span class="dateline">
   <time datetime={day}>{day.replaceAll('-', '.')}</time>
-  {location && <span>{location}</span>}
+  {location && <span class="dateline-divider" aria-hidden="true" />}
+  {location}
 </span>
 
 <style>
-  .dateline,
-  .dateline span {
+  .dateline {
     display: inline-flex;
     gap: 0.75rem;
     align-items: center;
-  }
-  .dateline {
     color: var(--color-muted);
     font: 0.75rem/1.6 var(--font-body);
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.055em;
   }
-  .dateline span::before {
-    content: '';
+  .dateline-divider {
     width: 1.125rem;
-    height: 1px;
-    background: currentColor;
+    border-top: 1px solid currentColor;
     opacity: 0.55;
   }
 </style>

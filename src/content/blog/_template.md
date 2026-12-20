@@ -3,7 +3,7 @@
 title: 夜行
 publishDate: 2026-12-20
 description: 冬夜沿着江岸走了一段路。
-# 下面是可选项。草稿改为 true 后不会生成文章页，也不会进入首页或 RSS。
+# 下面是可选项。草稿改为 true 后不会生成文章页，也不会进入文章列表或 RSS。
 draft: false
 tags: [随笔, 上海]
 # byline: 署名或原作者

@@ -104,6 +104,16 @@ main {
   pointer-events: none;
 }
 
+/* Keep the layout's spacing while the constellation lines are visible. */
+:root[data-theme='stars']:has(.night-sky[data-constellations]) {
+  & :is(.site-header, .entry-list, .entry-row, .reading-meta, .comments-mount, .prose hr) {
+    border-color: transparent;
+  }
+  & .dateline-divider {
+    display: none;
+  }
+}
+
 ::selection {
   background: var(--color-accent-soft);
   color: var(--color-text);
