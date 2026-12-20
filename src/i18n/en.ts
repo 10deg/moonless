@@ -26,12 +26,9 @@ export const en = {
   'nav.search': 'Search',
   'nav.label': 'Main navigation',
   'nav.brandHome': '{site} home',
-  'theme.toggle': 'Switch between starry sky and rainy night',
-  'theme.stars': 'Starry sky',
-  'theme.rain': 'Rainy night',
-  'theme.toStars': 'Switch to starry sky',
-  'theme.toRain': 'Switch to rainy night',
-  'footer.notes': 'Notes',
+  'theme.toRain': 'Moonlit sky · Switch to a moonless rainy night',
+  'theme.toStars': 'Moonless night · Switch to a moonlit sky',
+  'theme.auto': 'Following Shanghai weather',
   'social.label': 'Social links',
 
   // Pagination
@@ -40,11 +37,7 @@ export const en = {
   'pagination.older': 'Older',
   'pagination.status': 'Page {current} of {total}',
 
-  // Home — labels and links only; the page's own copy lives in index.astro
-  'home.allWorks': 'All works',
-  'home.worksEmpty': 'No works yet.',
-  'home.allPosts': 'All posts',
-  'home.postsEmpty': 'No notes yet.',
+  'home.read': 'Read more',
 
   // Blog index
   'blog.title': 'Blog',
@@ -81,7 +74,9 @@ export const en = {
 
   // Works
   'works.title': 'Works',
-  'works.empty': 'No works yet.',
+  'works.parents': 'From',
+  'works.peers': 'Related works',
+  'works.children': 'Branches',
   'work.visit': 'Visit project',
   'work.repository': 'View repository',
 
@@ -92,6 +87,7 @@ export const en = {
 
   // About — section labels only; the biography copy lives in about/index.astro
   'about.title': 'About',
+  'about.source': 'Site source',
 
   // Search
   'search.title': 'Search',
@@ -101,14 +97,7 @@ export const en = {
   // 404 — a theme-owned page, so its copy belongs here
   'notFound.title': 'Page not found',
   'notFound.description': 'The page you were looking for does not exist.',
-  'notFound.eyebrow': '404 — Not found',
-  'notFound.heading': 'This page does not exist.',
-  'notFound.lead':
-    'The address may have changed, or it never existed. Use one of the links below to get back on track.',
-  'notFound.linksLabel': 'Recovery links',
   'notFound.home': 'Back home',
-  'notFound.blog': 'Read the blog',
-  'notFound.works': 'Browse works',
 };
 
 /** The shape every dictionary must implement. */

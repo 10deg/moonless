@@ -1,20 +1,20 @@
 ---
-# Copy this file to a new name that does not start with an underscore, e.g.
-# my-project.md. Files starting with `_` are ignored by the content loader.
-title: 'Project title'
-description: 'One sentence describing the project.'
-tech: []
-# link: 'https://example.com'
-# repo: 'https://github.com/10deg/example'
-# thumbnail: ./thumbnail.jpg
-order: 1
-publishDate: 2026-01-01
+# 复制到同一目录，例如 my-project.md。文件名也是其他项目引用的 ID。
+title: 项目名称
+publishDate: 2026-12-20
+description: 用一句话介绍项目。
+draft: false
+# 以下均可选。去掉行首的井号即可启用。
+# order: 10
+# tech: [Python, JavaScript]
+# thumbnail: ./cover.webp
+# repo: https://github.com/10deg/example
+# link: https://example.com/
+# linkLabel: 在线预览
+# parents 指定上游项目。多个上游会在这里汇合。
+# parents: [planetphase, lunarmap]
+# peers 仅用于同层横向连线，双方只需填写一次。
+# peers: [tsukikage]
 ---
 
-## Brief
-
-What the project is and why it exists.
-
-## Approach
-
-How it was built, and what was interesting about it.
+在这里写项目详情，可以插入图片、列表或链接。

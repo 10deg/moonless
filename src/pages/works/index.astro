@@ -1,41 +1,328 @@
 ---
 import { getCollection } from 'astro:content';
+import WorkCover from '../../components/WorkCover.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { withBase } from '../../lib/url';
-import { formatDate, t } from '../../i18n';
+import { t } from '../../i18n';
+import { arrange, compareWorks } from '../../lib/workflow';
 
-const works = (await getCollection('works')).sort((a, b) => {
-  const orderA = a.data.order ?? Number.MAX_SAFE_INTEGER;
-  const orderB = b.data.order ?? Number.MAX_SAFE_INTEGER;
-  if (orderA !== orderB) return orderA - orderB;
-  return b.data.publishDate.valueOf() - a.data.publishDate.valueOf();
-});
+const allWorks = await getCollection('works');
+const drafts = new Set(allWorks.filter(({ data }) => data.draft).map(({ id }) => id));
+const works = allWorks.filter(({ data }) => !data.draft).sort(compareWorks);
+const names = new Map(works.map(({ id, data }) => [id, data.title]));
+const nodes = works.map((entry) => ({
+  id: entry.id,
+  entry,
+  parents: [...new Set(entry.data.parents)].filter((id) => !drafts.has(id)),
+  peers: [...new Set(entry.data.peers)].filter((id) => !drafts.has(id)),
+  isPage: false,
+}));
+
+// A published site is linked directly at the end of a branch.
+for (const entry of works) {
+  if (entry.data.link && entry.data.linkLabel) {
+    nodes.push({ id: `${entry.id}:page`, entry, parents: [entry.id], peers: [], isPage: true });
+  }
+}
+const rows = arrange(nodes);
 ---
 
 <BaseLayout title={t('works.title')}>
-  <section class="section archive archive-narrow" aria-labelledby="works-title">
-    <h1 id="works-title" class="section-title">{t('works.title')}</h1>
-    {
-      works.length > 0 ? (
-        <div class="entry-list">
-          {works.map(({ id, data }) => (
-            <article class="entry-row">
-              <h2>
-                <a href={withBase(`/works/${id}/`)}>{data.title}</a>
-              </h2>
-              {data.description && <p>{data.description}</p>}
-              <div class="entry-meta">
-                <time datetime={data.publishDate.toISOString()}>
-                  {formatDate(data.publishDate, 'short')}
-                </time>
-                {data.tech.length > 0 && <span>{data.tech.join(' / ')}</span>}
-              </div>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <p class="archive-empty">{t('works.empty')}</p>
-      )
-    }
+  <section class="section works" aria-labelledby="works-title">
+    <h1 class="visually-hidden" id="works-title">{t('works.title')}</h1>
+    <work-flow>
+      <div class="flow">
+        <svg class="wires" aria-hidden="true" fill="none" stroke="currentColor">
+          <defs>
+            <marker
+              id="port"
+              viewBox="0 0 6 6"
+              refX="3"
+              refY="3"
+              markerWidth="6"
+              markerHeight="6"
+              markerUnits="userSpaceOnUse"
+            >
+              <circle cx="3" cy="3" r="2.2" fill="currentColor" stroke="none"></circle>
+            </marker>
+          </defs>
+          <g marker-start="url(#port)" marker-end="url(#port)"></g>
+        </svg>
+        {
+          rows.map((row) => (
+            <div class="level">
+              {row.map(({ id, entry, parents, peers, isPage }) => (
+                <article
+                  data-project={id}
+                  data-parents={JSON.stringify(parents)}
+                  data-peers={JSON.stringify(peers)}
+                >
+                  {!isPage && (
+                    <a
+                      class="preview"
+                      href={withBase(`/works/${id}/`)}
+                      aria-label={entry.data.title}
+                    >
+                      <WorkCover entry={entry} />
+                    </a>
+                  )}
+                  <h2>
+                    {isPage || entry.data.repo ? (
+                      <a
+                        href={isPage ? entry.data.link : entry.data.repo}
+                        class:list={['external', { published: isPage }]}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={
+                          isPage
+                            ? `${entry.data.title} · ${entry.data.linkLabel}`
+                            : `${entry.data.title} · GitHub`
+                        }
+                        title={isPage ? entry.data.link : entry.data.repo}
+                      >
+                        {isPage ? entry.data.linkLabel : entry.data.title}
+                        <svg
+                          viewBox="0 0 12 12"
+                          aria-hidden="true"
+                          stroke="currentColor"
+                          fill="none"
+                          stroke-width="1.2"
+                        >
+                          <path d="M2 10 10 2M3 2h7v7" />
+                        </svg>
+                      </a>
+                    ) : (
+                      <a href={withBase(`/works/${id}/`)}>{entry.data.title}</a>
+                    )}
+                  </h2>
+                  {!isPage && entry.data.description && <p>{entry.data.description}</p>}
+                  {parents.length > 0 && (
+                    <span class="visually-hidden">
+                      {t('works.parents')} {parents.map((parent) => names.get(parent)).join(' / ')}
+                    </span>
+                  )}
+                  {peers.length > 0 && (
+                    <span class="visually-hidden">
+                      {t('works.peers')} {peers.map((peer) => names.get(peer)).join(' / ')}
+                    </span>
+                  )}
+                </article>
+              ))}
+            </div>
+          ))
+        }
+      </div>
+    </work-flow>
   </section>
 </BaseLayout>
+
+<script>
+  import { connector, type Anchor } from '../../lib/workflow';
+
+  class WorkFlow extends HTMLElement {
+    private observer = new ResizeObserver(() => this.connectLines());
+    private events = new AbortController();
+
+    connectedCallback() {
+      const flow = this.querySelector<HTMLElement>('.flow')!;
+      const cards = this.querySelectorAll<HTMLElement>('[data-project]');
+      this.events = new AbortController();
+      const { signal } = this.events;
+      for (const card of cards) {
+        this.observer.observe(card);
+        const active = () => {
+          for (const path of this.querySelectorAll<SVGPathElement>('.wires path')) {
+            const selected =
+              path.dataset.from === card.dataset.project ||
+              path.dataset.to === card.dataset.project;
+            path.classList.toggle('highlight', selected && card.matches(':hover, :focus-within'));
+          }
+        };
+        for (const event of ['pointerenter', 'pointerleave', 'focusin', 'focusout']) {
+          card.addEventListener(event, active, { signal });
+        }
+      }
+      this.observer.observe(flow);
+      this.connectLines();
+    }
+
+    disconnectedCallback() {
+      this.observer.disconnect();
+      this.events.abort();
+    }
+
+    private connectLines() {
+      const flow = this.querySelector<HTMLElement>('.flow')!;
+      const bounds = flow.getBoundingClientRect();
+      const positions = new Map<string, Anchor>();
+      const peerLinks = new Set<string>();
+      const edges: [string, string][] = [];
+      let previous = -1;
+      let row = 0;
+      for (const card of flow.querySelectorAll<HTMLElement>('[data-project]')) {
+        const box = card.getBoundingClientRect();
+        if (box.top !== previous) row++;
+        previous = box.top;
+        const id = card.dataset.project!;
+        const preview = card.querySelector('.preview')?.getBoundingClientRect() ?? box;
+        positions.set(id, {
+          x: box.left + box.width / 2 - bounds.left,
+          left: box.left - bounds.left,
+          right: box.right - bounds.left,
+          coverY: preview.top + preview.height / 2 - bounds.top,
+          index: positions.size,
+          top: box.top - bounds.top,
+          bottom: box.bottom - bounds.top,
+          row,
+        });
+        for (const parent of JSON.parse(card.dataset.parents!)) edges.push([parent, id]);
+        for (const peer of JSON.parse(card.dataset.peers!)) {
+          const key = JSON.stringify([id, peer].sort());
+          if (!peerLinks.has(key)) edges.push([id, peer]);
+          peerLinks.add(key);
+        }
+      }
+      const paths = document.createDocumentFragment();
+      for (const [from, to] of edges) {
+        const start = positions.get(from);
+        const end = positions.get(to);
+        if (!start || !end) continue;
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', connector(start, end, bounds.width));
+        path.dataset.from = from;
+        path.dataset.to = to;
+        paths.append(path);
+      }
+      flow.querySelector('.wires g')!.replaceChildren(paths);
+    }
+  }
+  if (!customElements.get('work-flow')) customElements.define('work-flow', WorkFlow);
+</script>
+
+<style>
+  .works {
+    max-width: 50rem;
+    margin-block: auto;
+    padding-block: 1rem 1.5rem;
+  }
+  work-flow {
+    display: block;
+    container-type: inline-size;
+  }
+  .flow {
+    --space: clamp(2.5rem, 5.5svh, 4.5rem);
+    position: relative;
+    display: grid;
+    gap: var(--space);
+    padding-inline: 0.75rem;
+  }
+  .wires {
+    pointer-events: none;
+    overflow: visible;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: var(--color-muted);
+  }
+  .wires :global(path) {
+    opacity: 0.56;
+    transition: opacity 160ms;
+  }
+  .wires :global(.highlight) {
+    opacity: 1;
+    color: var(--color-text);
+  }
+  .level {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: var(--space) 6cqw;
+  }
+  article {
+    width: min(37cqw, 15.5rem);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  article:only-child {
+    width: min(27cqw, 12.25rem);
+  }
+  .level:has(article:nth-child(3)) article {
+    width: min(27cqw, 12.25rem);
+  }
+  .preview {
+    display: block;
+    aspect-ratio: 1.8;
+    margin-bottom: 0.75rem;
+  }
+  .preview:not(:has(img)) {
+    outline: var(--hairline);
+    outline-offset: -1px;
+  }
+  .preview:not(:has(img)):is(:hover, :focus-visible) {
+    outline-color: var(--color-muted);
+  }
+  .external {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.28em;
+  }
+  .published {
+    font: 0.875rem/1.6 var(--font-body);
+    color: var(--color-muted);
+    padding-block: 0.5rem;
+    letter-spacing: 0.04em;
+  }
+  .external svg {
+    width: 0.56em;
+    height: 0.56em;
+    align-self: center;
+    color: var(--color-muted);
+  }
+  h2 {
+    font-size: 1.175rem;
+    line-height: 1.5;
+    letter-spacing: 0.035em;
+  }
+  article p {
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+    line-height: 1.6;
+    letter-spacing: 0.04em;
+    margin: 0.15rem 0 0;
+  }
+  @container (max-width: 32rem) {
+    .flow {
+      padding-inline: 0.5rem;
+    }
+    .level {
+      column-gap: 4cqw;
+    }
+    article {
+      width: 44cqw;
+    }
+    article:only-child {
+      width: max(8.5rem, 42cqw);
+    }
+    .level:has(article:nth-child(3)) article {
+      width: 28cqw;
+    }
+    .level:has(article:nth-child(3)) h2 {
+      font-size: clamp(0.75rem, 4.2cqw, 1rem);
+      letter-spacing: 0;
+    }
+    .level:has(article:nth-child(3)) p {
+      text-wrap: balance;
+    }
+    .preview {
+      margin-bottom: 0.5rem;
+    }
+    h2 {
+      font-size: 1rem;
+    }
+    article p {
+      font-size: 0.75rem;
+      letter-spacing: 0;
+    }
+  }
+</style>

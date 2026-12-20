@@ -1,19 +1,29 @@
 ---
+import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SITE } from '../../consts';
 import { t } from '../../i18n';
+
+const [page] = await getCollection('about');
+const { Content } = await render(page);
+const { title, links } = page.data;
 ---
 
 <BaseLayout title={t('about.title')} description={SITE.description}>
-  <section class="section archive archive-narrow" aria-labelledby="about-title">
-    <h1 id="about-title" class="section-title" lang="zh-CN">{SITE.title}</h1>
-    <div class="prose" lang="zh-CN">
-      <h2>碎碎念</h2>
-      <p>哭泣的。<br />沉默的。</p>
+  <section class="section archive archive-narrow" aria-labelledby="about-title" data-pagefind-body>
+    <h1 id="about-title" class="section-title">{title}</h1>
+    <div class="prose">
+      <Content />
     </div>
-    <div class="quiet-links about-links">
-      <a href="https://github.com/10deg">GitHub</a>
-    </div>
+    {
+      links.length > 0 && (
+        <div class="quiet-links about-links">
+          {links.map(({ href, label }) => (
+            <a href={href}>{label} ↗</a>
+          ))}
+        </div>
+      )
+    }
   </section>
 </BaseLayout>
 

@@ -25,5 +25,6 @@ pnpm-debug.log*
 .codex/
 .claude/
 
-# local-only setup notes (never commit)
+# Local documentation
 /LOCAL_SETUP.md
+/LOCAL_GUIDE.md

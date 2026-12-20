@@ -1,7 +1,8 @@
 ---
-import { render, type CollectionEntry } from 'astro:content';
-import { formatDate, readingTime, t } from '../i18n';
+import type { CollectionEntry } from 'astro:content';
+import { t } from '../i18n';
 import { withBase } from '../lib/url';
+import Dateline from './Dateline.astro';
 
 interface Props {
   posts: CollectionEntry<'blog'>[];
@@ -10,12 +11,6 @@ interface Props {
 }
 
 const { posts, tags, currentTag } = Astro.props;
-const entries = await Promise.all(
-  posts.map(async (post) => {
-    const { remarkPluginFrontmatter } = await render(post);
-    return { post, duration: readingTime(remarkPluginFrontmatter.minutesRead) };
-  }),
-);
 ---
 
 {
@@ -30,21 +25,16 @@ const entries = await Promise.all(
 }
 
 {
-  entries.length > 0 ? (
+  posts.length > 0 ? (
     <div class="entry-list">
-      {entries.map(({ post, duration }) => (
+      {posts.map(({ id, data }) => (
         <article class="entry-row">
           <h2>
-            <a href={withBase(`/blog/${post.id}/`)}>{post.data.title}</a>
+            <a href={withBase(`/blog/${id}/`)}>{data.title}</a>
+            {data.byline && <span class="byline">{data.byline}</span>}
           </h2>
-          {post.data.description && <p>{post.data.description}</p>}
-          <div class="entry-meta">
-            <time datetime={post.data.publishDate.toISOString()}>
-              {formatDate(post.data.publishDate, 'short')}
-            </time>
-            {duration && <span>{duration}</span>}
-            {post.data.tags.length > 0 && <span>{post.data.tags.join(' / ')}</span>}
-          </div>
+          {!data.byline && data.description && <p>{data.description}</p>}
+          <Dateline date={data.publishDate} location={data.location} />
         </article>
       ))}
     </div>

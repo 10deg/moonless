@@ -8,11 +8,9 @@ export const SITE = {
    *  `<html lang>`, date formatting, and the RSS feed language. Regional
    *  variants like `en-GB` reuse the base language's strings while keeping
    *  their own date format. Add a dictionary in `src/i18n/` to localize. */
-  locale: 'en',
-  /** Site name — used in the header brand, <title>, and og:site_name. */
+  locale: 'zh-CN',
+  /** Site name used in the wordmark, <title> and og:site_name. */
   title: '无月夜',
-  /** English subtitle shown under the brand and above the home page title. */
-  subtitle: 'Moonless Nights',
   /** Default meta description for pages that don't set their own. */
   description: '无月夜 · Moonless Nights',
   /** Description of the RSS feed at /rss.xml. */
@@ -24,22 +22,10 @@ export const SITE = {
   author: '10deg',
 } as const;
 
-/** Icons bundled with the theme — see `src/components/SocialLinks.astro`. */
-export type SocialIcon = 'github' | 'x' | 'linkedin' | 'rss' | 'email';
-
-export interface SocialLink {
-  /** Accessible name announced on the icon-only link. */
-  label: string;
-  /** Full URL, `mailto:` address, or site-root path (gets `base` applied). */
-  href: string;
-  icon: SocialIcon;
-}
-
-/** Social profiles rendered as inline SVG icons in the footer.
- *  Add or remove entries here — no template edits needed. */
-export const SOCIAL_LINKS: readonly SocialLink[] = [
-  { label: 'GitHub', href: 'https://github.com/10deg', icon: 'github' },
-  { label: 'RSS feed', href: '/rss.xml', icon: 'rss' },
+/** Text links in the footer. Site-relative paths get the configured base. */
+export const SOCIAL_LINKS: readonly { label: string; href: string }[] = [
+  { label: 'GitHub', href: 'https://github.com/10deg' },
+  { label: 'RSS', href: '/rss.xml' },
 ];
 
 /** Giscus — GitHub Discussions-backed comments on blog posts.
@@ -99,16 +85,14 @@ export type NavItem =
   | { href: string; label: string; labelKey?: never }
   | { href: string; labelKey: UIKey; label?: never };
 
-/** Header navigation. `href` is relative to the site root; the configured
+/** Section links between the home wordmark and search control. `href` is relative to the site root; the configured
  *  `base` is applied automatically via `withBase()`. The bundled entries
  *  localize through the UI dictionary; give a page you add yourself a literal
  *  `label` instead — one of the two is required. */
 export const NAV_ITEMS: readonly NavItem[] = [
-  { href: '/', labelKey: 'nav.home' },
   { href: '/blog/', labelKey: 'nav.blog' },
   { href: '/works/', labelKey: 'nav.works' },
   { href: '/photos/', labelKey: 'nav.photos' },
   { href: '/pieces/', labelKey: 'nav.pieces' },
   { href: '/about/', labelKey: 'nav.about' },
-  { href: '/search/', labelKey: 'nav.search' },
 ];

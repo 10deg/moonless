@@ -18,7 +18,7 @@ interface OgProps {
 
 export const getStaticPaths = (async () => {
   const blog = await getCollection('blog', ({ data }) => !data.draft);
-  const works = await getCollection('works');
+  const works = await getCollection('works', ({ data }) => !data.draft);
   return [
     ...blog.map((entry) => ({
       params: { collection: 'blog', slug: entry.id },

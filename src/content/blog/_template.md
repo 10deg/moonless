@@ -1,20 +1,21 @@
 ---
-# Copy this file to a new name that does not start with an underscore, e.g.
-# my-first-post.md. Files starting with `_` are ignored by the content loader.
-title: 'Post title'
-publishDate: 2026-01-01
-tags: []
-description: 'One sentence shown in listings, meta tags, and the RSS feed.'
-# Set to true to keep the post out of the site while you work on it.
+# 复制到同一目录，改名为自己的文章名，例如 night-walk.md。
+title: 夜行
+publishDate: 2026-12-20
+description: 冬夜沿着江岸走了一段路。
+# 下面是可选项。草稿改为 true 后不会生成文章页，也不会进入首页或 RSS。
 draft: false
-# Optional: add an image to src/content/blog/ and point at it here.
-# heroImage: ./hero.jpg
+tags: [随笔, 上海]
+# byline: 署名或原作者
+# location: 上海
+# lang: zh-CN
+# heroImage: ./cover.jpg
 ---
 
-## First heading
+## 江边
 
-Write the post here. Headings at level 2 appear in the table of contents.
+在这里写正文。空一行开始新的段落。
 
-## Second heading
+## 归途
 
-Markdown, MDX components, code blocks, and images all work as usual.
+在这里继续写。使用两个或更多二级标题时，详情页会显示目录。

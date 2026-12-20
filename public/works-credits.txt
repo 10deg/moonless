@@ -1,0 +1,34 @@
+Tsukikage icon © 2026 10deg
+https://github.com/10deg/Tsukikage/blob/main/web/static/tsukikage-logo.png
+
+LunarMap Lite icon © 2026 10deg
+https://github.com/10deg/LunarMap_sta/blob/lite/Lite/src/web/lite.png
+
+LunarMap Static map tiles © 2026 10deg
+https://github.com/10deg/LunarMap_sta/tree/gh-pages/tiles/sldem/4
+Tiles 14-12, 15-12, 14-13 and 15-13. Lunar terrain and colour data from
+SLDEM2015, LOLA and NASA SVS CGI Moon Kit. Credits to NASA, GSFC, MIT,
+JAXA/SELENE and the LRO teams.
+https://github.com/10deg/LunarMap_sta/blob/main/ACKNOWLEDGEMENTS.md
+
+MIT License
+
+Copyright (c) 2026 10deg
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

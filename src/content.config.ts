@@ -9,11 +9,15 @@ const works = defineCollection({
   schema: ({ image }) =>
     z.object({
       title: z.string(),
-      description: z.string(),
-      tech: z.array(z.string()),
-      link: z.string().url().optional(),
-      repo: z.string().url().optional(),
-      thumbnail: image().optional(),
+      description: z.string().default(''),
+      draft: z.boolean().default(false),
+      tech: z.array(z.string()).default([]),
+      parents: z.array(z.string().trim().min(1)).default([]),
+      peers: z.array(z.string().trim().min(1)).default([]),
+      link: z.url().optional(),
+      linkLabel: z.string().trim().min(1).optional(),
+      repo: z.url().optional(),
+      thumbnail: z.union([image(), z.array(image()).length(4)]).optional(),
       order: z.number().optional(),
       publishDate: z.coerce.date(),
     }),
@@ -26,6 +30,9 @@ const blog = defineCollection({
       title: z.string(),
       publishDate: z.coerce.date(),
       tags: z.array(z.string()).default([]),
+      byline: z.string().optional(),
+      location: z.string().optional(),
+      lang: z.string().optional(),
       description: z.string(),
       draft: z.boolean().default(false),
       heroImage: image().optional(),
@@ -60,4 +67,19 @@ const pieces = defineCollection({
   }),
 });
 
-export const collections = { works, blog, photos, pieces };
+const about = defineCollection({
+  loader: glob({ pattern: 'index.md', base: './src/content/about' }),
+  schema: z.object({
+    title: z.string().trim().min(1),
+    links: z
+      .array(
+        z.object({
+          label: z.string().trim().min(1),
+          href: z.url({ protocol: /^https?$/ }),
+        }),
+      )
+      .default([]),
+  }),
+});
+
+export const collections = { works, blog, photos, pieces, about };

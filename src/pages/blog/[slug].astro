@@ -3,6 +3,7 @@ import { getCollection, render } from 'astro:content';
 import { Image } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import StructuredData from '../../components/StructuredData.astro';
+import Dateline from '../../components/Dateline.astro';
 import Comments from '../../components/Comments.astro';
 import { withBase } from '../../lib/url';
 import { SITE } from '../../consts';
@@ -87,18 +88,13 @@ const schema = [
   <StructuredData slot="head" schema={schema} />
   <article class="section reading" data-pagefind-body>
     <header class="reading-head">
-      <nav class="quiet-links" aria-label={t('post.breadcrumbBlog')} data-pagefind-ignore>
-        <a href={withBase('/blog/')}>{t('blog.title')}</a>
-      </nav>
       <h1 class="section-title">{entry.data.title}</h1>
-      {entry.data.description && <p class="entry-description">{entry.data.description}</p>}
-      <div class="entry-meta">
-        <time datetime={entry.data.publishDate.toISOString()}
-          >{formatDate(entry.data.publishDate)}</time
-        >
-        {duration && <span>{duration}</span>}
-        {entry.data.tags.map((tag: string) => <a href={withBase(`/blog/tags/${tag}/`)}>{tag}</a>)}
-      </div>
+      {entry.data.byline && <span class="byline">{entry.data.byline}</span>}
+      {
+        !entry.data.byline && entry.data.description && (
+          <p class="entry-description">{entry.data.description}</p>
+        )
+      }
       {
         entry.data.heroImage && (
           <Image
@@ -113,7 +109,7 @@ const schema = [
     </header>
 
     {
-      contents.length > 0 && (
+      contents.length > 1 && (
         <details class="article-toc" data-pagefind-ignore>
           <summary>{t('post.contentsEyebrow')}</summary>
           <nav aria-label={t('post.tocLabel')}>
@@ -124,9 +120,14 @@ const schema = [
         </details>
       )
     }
-    <div class="prose">
+    <div class="prose" lang={entry.data.lang}>
       <Content />
     </div>
+    <footer class="entry-meta reading-meta">
+      <Dateline date={entry.data.publishDate} location={entry.data.location} />
+      {!entry.data.byline && duration && <span>{duration}</span>}
+      {entry.data.tags.map((tag: string) => <a href={withBase(`/blog/tags/${tag}/`)}>{tag}</a>)}
+    </footer>
   </article>
 
   {

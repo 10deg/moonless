@@ -6,6 +6,7 @@
 // `DICTIONARIES` below. Nothing else needs editing.
 import { SITE, type NavItem } from '../consts';
 import { en, type UIKey, type UIStrings } from './en';
+import { zh } from './zh';
 
 export type { UIKey, UIStrings };
 
@@ -13,7 +14,7 @@ export type { UIKey, UIStrings };
 export const DEFAULT_LOCALE = 'en';
 
 /** Registered dictionaries, keyed by BCP 47 language tag. */
-export const DICTIONARIES: Record<string, UIStrings> = { en };
+export const DICTIONARIES: Record<string, UIStrings> = { en, zh };
 
 /** The active locale, straight from `SITE.locale`. Also the value passed to
  *  `Intl`, `<html lang>`, and the RSS `<language>` element. */
@@ -59,6 +60,7 @@ export const readingTime = (minutesRead: unknown): string =>
  *  `short` abbreviates it. Both are locale-aware, including field order. */
 export const formatDate = (date: Date, style: 'long' | 'short' = 'long'): string =>
   new Intl.DateTimeFormat(locale, {
+    timeZone: 'UTC',
     month: style,
     day: 'numeric',
     year: 'numeric',
@@ -66,5 +68,5 @@ export const formatDate = (date: Date, style: 'long' | 'short' = 'long'): string
 
 /** Resolve a nav entry's label. `NavItem` requires exactly one of `label` or
  *  `labelKey`, so there is no unlabelled case to fall back from. */
-export const navLabel = (item: NavItem): string =>
-  item.label !== undefined ? item.label : t(item.labelKey);
+export const navLabel = (item: NavItem, language = locale): string =>
+  item.label !== undefined ? item.label : resolveDictionary(language)[item.labelKey];

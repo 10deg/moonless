@@ -1,9 +1,7 @@
 ---
-import '@fontsource-variable/fraunces/opsz.css';
 import '@fontsource/public-sans/400.css';
 import '@fontsource/public-sans/500.css';
 import '@fontsource/public-sans/600.css';
-import '@fontsource/public-sans/700.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
@@ -12,6 +10,8 @@ import { SITE, NAV_ITEMS } from '../consts';
 import { locale, navLabel, t } from '../i18n';
 import CodeCopy from '../components/CodeCopy.astro';
 import NightSky from '../components/NightSky.astro';
+import ThemePicker from '../components/ThemePicker.astro';
+import { weatherKey, maxAge } from '../lib/weather';
 import SocialLinks from '../components/SocialLinks.astro';
 
 interface Props {
@@ -32,7 +32,7 @@ const canonicalURL = new URL(Astro.url.pathname, siteBase);
 const imageURL = image ? new URL(image, siteBase) : new URL(withBase(SITE.ogImage), siteBase);
 const fullTitle = title === siteName ? title : `${title} — ${siteName}`;
 
-const currentPath = Astro.url.pathname;
+const currentPath = Astro.url.pathname.replace(/\/?$/, '/');
 const isActive = (href: string) => {
   const full = withBase(href);
   return href === '/' ? currentPath === full : currentPath.startsWith(full);
@@ -40,7 +40,7 @@ const isActive = (href: string) => {
 ---
 
 <!doctype html>
-<html lang={locale} data-theme="stars">
+<html lang={locale} data-theme="stars" transition:animate="none">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
@@ -72,79 +72,60 @@ const isActive = (href: string) => {
     {imageURL && <meta name="twitter:image" content={imageURL} />}
     <slot name="head" />
     <ClientRouter />
-    <script is:inline>
-      // Runs before paint on the initial load, and again on `astro:after-swap`
-      // because the router resets `<html>` attributes during soft navigation.
-      // IIFE so top-level consts can't clash if the script ever re-runs.
-      (() => {
-        const applyTheme = () => {
-          // Both themes are dark; `rain` is the only alternative to `stars`.
-          // Older `light` / `dark` values from the template fall back to stars.
-          const stored = localStorage.getItem('theme');
-          document.documentElement.dataset.theme = stored === 'rain' ? 'rain' : 'stars';
-        };
-        applyTheme();
-        document.addEventListener('astro:after-swap', applyTheme);
-      })();
+    <script is:inline define:vars={{ weatherKey, maxAge }}>
+      // Avoid a starry flash before the client bundle loads on a rainy night.
+      try {
+        const last = JSON.parse(localStorage.getItem(weatherKey) || 'null');
+        const age = Date.now() - last?.checkedAt;
+        const rain = last?.theme === 'rain' && age >= 0 && age < maxAge;
+        document.documentElement.dataset.theme = rain ? 'rain' : 'stars';
+      } catch {
+        // Storage is optional. The picker can run in memory.
+      }
     </script>
   </head>
   <body>
     <NightSky />
     <header class="site-header">
-      <a class="brand" href={withBase('/')} aria-label={t('nav.brandHome', { site: siteName })}>
-        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 2.5a9.5 9.5 0 0 0 0 19" fill="none" stroke="currentColor" opacity=".45"
-          ></path>
-          <path d="M12 2.5a9.5 9.5 0 0 1 0 19Z" fill="currentColor"></path>
-        </svg>
-        <span class="brand-text">
-          <span class="brand-name">{siteName}</span>
-          <span class="brand-sub">{SITE.subtitle}</span>
-        </span>
-      </a>
+      <div class="masthead">
+        <a class="brand" href={withBase('/')} aria-label={t('nav.brandHome', { site: siteName })}
+          >{siteName}</a
+        >
+        <ThemePicker />
+      </div>
       <nav class="site-nav" aria-label={t('nav.label')}>
         {
           NAV_ITEMS.map((item) => (
-            <a href={withBase(item.href)} aria-current={isActive(item.href) ? 'page' : undefined}>
-              {navLabel(item)}
+            <a
+              lang="en"
+              href={withBase(item.href)}
+              aria-current={isActive(item.href) ? 'page' : undefined}
+            >
+              {navLabel(item, 'en')}
             </a>
           ))
         }
       </nav>
-      <button
-        class="theme-toggle"
-        type="button"
-        aria-label={t('theme.toggle')}
-        title={t('theme.toggle')}
-        data-theme-toggle
-        data-label-stars={t('theme.toStars')}
-        data-label-rain={t('theme.toRain')}
-      >
-        <svg
-          class="theme-icon theme-icon-stars"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          fill="currentColor"
+      <div class="site-tools">
+        <a
+          href={withBase('/search/')}
+          aria-label={t('nav.search')}
+          title={t('nav.search')}
+          aria-current={isActive('/search/') ? 'page' : undefined}
         >
-          <path
-            d="M12 2c.7 5.4 4.6 9.3 10 10-5.4.7-9.3 4.6-10 10-.7-5.4-4.6-9.3-10-10 5.4-.7 9.3-4.6 10-10Z"
-          ></path>
-        </svg>
-        <svg
-          class="theme-icon theme-icon-rain"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M7.5 15.5h9a3.5 3.5 0 0 0 .4-6.98A5 5 0 0 0 7.3 8.6 3.5 3.5 0 0 0 7.5 15.5Z"
-          ></path>
-          <path d="M8.5 18.5 7.5 21M12.5 18.5 11.5 21M16.5 18.5 15.5 21"></path>
-        </svg>
-      </button>
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.45"
+            stroke-linecap="round"
+          >
+            <circle cx="10.5" cy="10.5" r="7.4"></circle>
+            <path d="m16 16 5.3 5.3"></path>
+          </svg>
+        </a>
+      </div>
     </header>
 
     <main>
@@ -152,59 +133,10 @@ const isActive = (href: string) => {
     </main>
 
     <footer class="site-footer">
-      <div class="footer-links">
-        <a href={withBase('/blog/')}>{t('footer.notes')}</a>
-        <a href="https://github.com/10deg/moonless" target="_blank" rel="noopener noreferrer">
-          Source ↗
-        </a>
-      </div>
+      <slot name="dateline" />
       <SocialLinks />
     </footer>
 
     <CodeCopy />
-
-    <script>
-      const THEME_KEY = 'theme';
-
-      const currentTheme = () =>
-        document.documentElement.dataset.theme === 'rain' ? 'rain' : 'stars';
-
-      const syncToggle = () => {
-        const theme = currentTheme();
-        const button = document.querySelector('[data-theme-toggle]');
-        if (button instanceof HTMLButtonElement) {
-          // The label describes what clicking will do next.
-          const label = theme === 'rain' ? button.dataset.labelStars : button.dataset.labelRain;
-          if (label) {
-            button.setAttribute('aria-label', label);
-            button.setAttribute('title', label);
-          }
-        }
-        document
-          .querySelector('meta[name="theme-color"]')
-          ?.setAttribute('content', theme === 'rain' ? '#0b0906' : '#05070f');
-      };
-
-      const setTheme = (nextTheme: string) => {
-        const next = nextTheme === 'rain' ? 'rain' : 'stars';
-        document.documentElement.dataset.theme = next;
-        localStorage.setItem(THEME_KEY, next);
-        syncToggle();
-        window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: next } }));
-      };
-
-      // Delegated to `document` so the handler survives view-transition swaps
-      // that replace the toggle button element.
-      document.addEventListener('click', (event) => {
-        if (!(event.target instanceof Element) || !event.target.closest('[data-theme-toggle]')) {
-          return;
-        }
-        setTheme(currentTheme() === 'rain' ? 'stars' : 'rain');
-      });
-
-      document.addEventListener('astro:page-load', syncToggle);
-      document.addEventListener('astro:after-swap', syncToggle);
-      syncToggle();
-    </script>
   </body>
 </html>
