@@ -10,7 +10,6 @@ import { t } from '../i18n';
   data-rain={t('theme.toStars')}
   data-auto={t('theme.auto')}
   aria-label={t('theme.toRain')}
-  title={t('theme.toRain')}
 >
   <svg
     viewBox="0 0 24 24"
@@ -76,8 +75,7 @@ import { t } from '../i18n';
     const button = document.querySelector<HTMLButtonElement>('[data-background]');
     if (!button) return;
     const hint = !override && weather && !retryAt ? ' · ' + button.dataset.auto : '';
-    button.title = button.dataset[theme] + hint;
-    button.setAttribute('aria-label', button.title);
+    button.setAttribute('aria-label', button.dataset[theme] + hint);
   }
 
   async function refresh() {
@@ -118,8 +116,7 @@ import { t } from '../i18n';
 
   document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
-    const button = event.target.closest<HTMLElement>('[data-background], [data-sky-theme]');
-    if (!button || button.dataset.skyTheme === document.documentElement.dataset.theme) return;
+    if (!event.target.closest('[data-background]')) return;
     pending?.abort();
     pending = undefined;
     retryAt = 0;

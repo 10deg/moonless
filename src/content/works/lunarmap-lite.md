@@ -1,7 +1,7 @@
 ---
 title: LunarMap Lite
 description: 轻量离线月面地图
-thumbnail: ./lunarmap-lite.png
+thumbnail: ./lunarmap-lite.svg
 repo: https://github.com/10deg/LunarMap_sta/tree/lite
 link: https://10deg.github.io/LunarMap_sta/
 linkLabel: GitHub Pages

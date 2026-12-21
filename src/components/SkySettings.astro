@@ -1,22 +1,13 @@
 ---
 import { t } from '../i18n';
 import { defaults, ranges } from '../lib/sky-settings';
-import { withBase } from '../lib/url';
 
-const panels = [
-  { theme: 'stars', fields: ['magnitude', 'lines', 'spikes', 'twinkle'] },
-  { theme: 'rain', fields: ['density', 'speed', 'length'] },
-] as const;
+const actions = ['lines', 'spikes', 'twinkle', 'shuffle'] as const;
+const rainControls = ['density', 'speed', 'length'] as const;
 ---
 
 <sky-settings data-pagefind-ignore>
-  <button
-    type="button"
-    class="trigger"
-    popovertarget="sky-options"
-    aria-label={t('sky.settings')}
-    title={t('sky.settings')}
-  >
+  <button type="button" class="trigger" popovertarget="sky-options" aria-label={t('sky.settings')}>
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M3 7h4m4 0h10M3 17h10m4 0h4"></path>
       <circle cx="9" cy="7" r="2"></circle>
@@ -24,120 +15,119 @@ const panels = [
     </svg>
   </button>
   <div id="sky-options" popover="auto" role="group" aria-label={t('sky.settings')}>
-    {
-      panels.map(({ theme, fields }) => (
-        <fieldset id={`settings-${theme}`} aria-label={t(`sky.${theme}`)} hidden>
-          {fields.map((name) => (
-            <label>
-              <span>{t(`sky.${name}`)}</span>
-              {name === 'lines' || name === 'spikes' || name === 'twinkle' ? (
-                <input type="checkbox" role="switch" name={name} checked={defaults[name]} />
-              ) : (
-                <>
-                  <input
-                    type="range"
-                    name={name}
-                    {...ranges[name]}
-                    value={defaults[name]}
-                    data-unit={name === 'magnitude' ? t('sky.unit') : '%'}
-                  />
-                  <span class="value" aria-hidden="true" />
-                </>
-              )}
-            </label>
-          ))}
-          {theme === 'stars' && (
-            <div class="sky-actions">
-              <a href={withBase('/sky-credits.txt')} target="_blank" rel="noopener">
-                {t('sky.credits')} ↗
-              </a>
-              <button type="button" class="shuffle">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
+    <div id="settings-stars" role="group" aria-label={t('sky.stars')}>
+      <input
+        type="range"
+        name="magnitude"
+        aria-label={t('sky.magnitude')}
+        {...ranges.magnitude}
+        value={defaults.magnitude}
+        data-unit={t('sky.unit')}
+        autocomplete="off"
+      />
+      <div class="sky-actions">
+        {
+          actions.map((name) => (
+            <button
+              type="button"
+              name={name}
+              aria-label={t(`sky.${name}`)}
+              aria-pressed={name === 'shuffle' ? undefined : defaults[name]}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                {name === 'lines' && (
+                  <>
+                    <path d="m4 18 5-11 6 8 5-9" />
+                    <g fill="currentColor" stroke="none">
+                      <circle cx="4" cy="18" r="2.1" />
+                      <circle cx="9" cy="7" r="1.9" />
+                      <circle cx="15" cy="15" r="2.1" />
+                      <circle cx="20" cy="6" r="1.7" />
+                    </g>
+                  </>
+                )}
+                {name === 'spikes' && (
+                  <path d="M12 2C13.4 10 14 10.6 22 12C14 13.4 13.4 14 12 22C10.6 14 10 13.4 2 12C10 10.6 10.6 10 12 2Z" />
+                )}
+                {name === 'twinkle' && (
+                  <path d="M9.5 4.5Q10 12 16.5 13q-6.5 1-7 8.5Q9 14 2.5 13q6.5-1 7-8.5ZM18 2v6m-3-3h6m-2 11v4m-2-2h4" />
+                )}
+                {name === 'shuffle' && (
                   <path d="M3 6h2c5 0 9 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.8 5-3.5M14 9.5C15.5 7.8 17 6 19 6h2m-3-3 3 3-3 3" />
-                </svg>
-                {t('sky.shuffle')}
-              </button>
-            </div>
-          )}
-        </fieldset>
-      ))
-    }
-    <div class="modes">
+                )}
+              </svg>
+            </button>
+          ))
+        }
+      </div>
+    </div>
+    <div id="settings-rain" role="group" aria-label={t('sky.rain')}>
       {
-        panels.map(({ theme }) => (
-          <button type="button" data-sky-theme={theme} aria-controls={`settings-${theme}`}>
-            {t(`sky.${theme}`)}
-          </button>
+        rainControls.map((name) => (
+          <input
+            type="range"
+            name={name}
+            aria-label={t(`sky.${name}`)}
+            aria-orientation="vertical"
+            {...ranges[name]}
+            value={defaults[name]}
+            data-unit="%"
+            autocomplete="off"
+          />
         ))
       }
-      <button type="button" class="reset">{t('sky.reset')}</button>
     </div>
   </div>
 </sky-settings>
 
 <script>
-  import { defaults, settings, updateSettings } from '../lib/sky-settings';
+  import { settings, updateSettings } from '../lib/sky-settings';
 
   class SkySettings extends HTMLElement {
     connectedCallback() {
       this.render();
       this.addEventListener('input', this.onInput);
-      this.querySelector('.shuffle')?.addEventListener('click', this.shuffle);
-      this.querySelector('.reset')?.addEventListener('click', this.reset);
-      window.addEventListener('themechange', this.render);
+      this.addEventListener('click', this.onClick);
     }
 
     disconnectedCallback() {
       this.removeEventListener('input', this.onInput);
-      this.querySelector('.shuffle')?.removeEventListener('click', this.shuffle);
-      this.querySelector('.reset')?.removeEventListener('click', this.reset);
-      window.removeEventListener('themechange', this.render);
+      this.removeEventListener('click', this.onClick);
     }
 
     onInput = (event: Event) => {
       const input = event.target;
       if (!(input instanceof HTMLInputElement)) return;
-      updateSettings({
-        [input.name]: input.type === 'checkbox' ? input.checked : input.valueAsNumber,
-      });
+      updateSettings({ [input.name]: input.valueAsNumber });
       this.render();
     };
 
-    shuffle = () => {
-      window.dispatchEvent(new Event('skyshuffle'));
-    };
-
-    reset = () => {
-      const inputs = this.querySelectorAll<HTMLInputElement>('fieldset:not([hidden]) input');
-      updateSettings(
-        Object.fromEntries(
-          Array.from(inputs, ({ name }) => [name, defaults[name as keyof typeof defaults]]),
-        ),
-      );
+    onClick = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return;
+      const button = event.target.closest('button');
+      if (!button?.name) return;
+      if (button.name === 'shuffle') {
+        window.dispatchEvent(new Event('skyshuffle'));
+        return;
+      }
+      updateSettings({ [button.name]: button.getAttribute('aria-pressed') !== 'true' });
       this.render();
     };
 
-    render = () => {
-      for (const button of this.querySelectorAll<HTMLButtonElement>('[data-sky-theme]')) {
-        const active = button.dataset.skyTheme === document.documentElement.dataset.theme;
-        button.setAttribute('aria-pressed', String(active));
-        this.querySelector<HTMLElement>('#' + button.getAttribute('aria-controls'))!.hidden =
-          !active;
+    render() {
+      for (const button of this.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')) {
+        button.setAttribute('aria-pressed', String(settings[button.name as keyof typeof settings]));
       }
       for (const input of this.querySelectorAll('input')) {
         const value = settings[input.name as keyof typeof settings];
-        if (typeof value === 'boolean') {
-          input.checked = value;
-        } else {
-          input.valueAsNumber = value;
-          const progress = (value - Number(input.min)) / (Number(input.max) - Number(input.min));
-          input.style.setProperty('--progress', 100 * progress + '%');
-          const text = value.toFixed(input.name === 'magnitude' ? 1 : 0) + input.dataset.unit;
-          input.setAttribute('aria-valuetext', text);
-          input.nextElementSibling!.textContent = text;
-        }
+        if (typeof value !== 'number') continue;
+        if (input.valueAsNumber !== value) input.valueAsNumber = value;
+        const progress = (value - Number(input.min)) / (Number(input.max) - Number(input.min));
+        input.style.setProperty('--progress', 100 * progress + '%');
+        const text = value.toFixed(input.name === 'magnitude' ? 1 : 0) + input.dataset.unit;
+        input.setAttribute('aria-valuetext', text);
       }
-    };
+    }
   }
   customElements.define('sky-settings', SkySettings);
 </script>
@@ -153,16 +143,9 @@ const panels = [
     left: var(--left);
     bottom: var(--bottom);
     color: var(--color-muted);
-    font-size: 0.875rem;
-    letter-spacing: normal;
   }
   :global(html[data-theme='rain']) sky-settings {
     --color-accent: color-mix(in srgb, var(--color-muted) 75%, var(--color-text));
-    --color-accent-hover: var(--color-text);
-  }
-  .trigger {
-    display: grid;
-    place-items: center;
   }
   @media (max-width: 700px) {
     sky-settings {
@@ -173,27 +156,49 @@ const panels = [
     position: fixed;
     inset: auto auto var(--panel-bottom) var(--panel-left);
     margin: 0;
-    padding: 0.5rem 1.125rem 0.25rem;
-    width: min(21rem, 100% - 2 * var(--panel-left));
+    padding: 0;
+    max-width: calc(100% - 2 * var(--panel-left));
     max-height: calc(100dvh - var(--panel-bottom) - max(0.75rem, env(safe-area-inset-top)));
     overflow: auto;
     overscroll-behavior: contain;
     color: inherit;
     border: var(--hairline);
-    border-radius: 3px;
-    background: var(--color-panel-strong);
-    backdrop-filter: blur(12px);
+    border-radius: 6px;
+    background: transparent;
   }
-  .modes,
-  label {
+  #settings-stars {
+    padding: 0.5rem;
+    width: 14rem;
+  }
+  .sky-actions,
+  #settings-rain {
     display: flex;
     align-items: center;
-    min-height: 44px;
-    gap: 0.8rem;
+    justify-content: space-between;
   }
-  .trigger:hover,
-  sky-settings:has(:popover-open) .trigger,
-  button[aria-pressed='true'] {
+  :global(html[data-theme='rain']) #settings-stars,
+  :global(html[data-theme='stars']) #settings-rain {
+    display: none;
+  }
+  #settings-stars input {
+    display: block;
+    inline-size: calc(100% - 1.5rem);
+    margin-inline: 0.75rem;
+  }
+  button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: inherit;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:hover,
+  sky-settings:has(:popover-open) .trigger {
     color: var(--color-text);
   }
   svg {
@@ -204,145 +209,68 @@ const panels = [
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  /* Keep both switches next to the trigger as the panel changes height. */
-  .modes {
-    border-top: var(--hairline);
-    gap: 0.5rem;
-  }
-  button {
-    color: inherit;
-    min-height: 44px;
-    min-width: 44px;
-    padding: 0;
-    background: transparent;
-    border: none;
-    cursor: pointer;
+  .sky-actions svg {
+    width: 1.25rem;
   }
   button[aria-pressed='true'] {
-    box-shadow: inset 0 1px var(--color-accent);
+    background: radial-gradient(circle, var(--color-accent-soft), transparent 64%);
   }
-  .sky-actions,
-  .shuffle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.375rem;
-  }
-  .shuffle {
-    color: var(--color-accent);
-    font-size: 0.8125rem;
-  }
-  .shuffle svg {
-    width: 1rem;
-  }
-  a,
-  .reset {
-    font-size: 0.75rem;
-  }
-  a {
-    display: inline-block;
-    padding-block: 0.625rem;
-  }
-  .reset {
-    margin-left: auto;
-  }
-  fieldset {
-    min-width: 0;
-    padding: 0.5rem 0;
-    margin: 0;
-    border: none;
-  }
-  label {
-    color: var(--color-text);
-    cursor: pointer;
-  }
-  .value {
-    color: var(--color-accent);
-    text-align: right;
-    font: 0.8125rem var(--font-mono);
-    min-width: 3.25rem;
-    white-space: nowrap;
+  button[aria-pressed='true'] svg,
+  .sky-actions button:active svg {
+    color: #eff6ff;
+    stroke-width: 1.75;
+    filter: drop-shadow(0 0 2px var(--color-accent));
   }
   input {
+    --thumb-width: 5px;
+    --thumb-height: 10px;
     appearance: none;
     cursor: pointer;
     margin: 0;
-  }
-  input[type='checkbox'] {
-    margin-left: auto;
-    width: 2rem;
-    height: 1.125rem;
-    flex-shrink: 0;
-    border-radius: 1rem;
-    border: 1px solid var(--color-line-strong);
-    background: var(--color-soft);
-    color: var(--color-muted);
-    display: grid;
-    align-items: center;
-    padding-inline: 3px;
-  }
-  input[type='checkbox']::before {
-    content: '';
-    width: 0.625rem;
-    height: 0.625rem;
-    border-radius: 50%;
-    background: currentColor;
-  }
-  input:checked {
-    justify-items: end;
-    color: var(--color-accent);
-    background: var(--color-accent-soft);
-    border-color: currentColor;
-  }
-  input[type='range'] {
-    flex: 1;
-    width: 0;
-    min-width: 3rem;
-    height: 44px;
+    padding: 0;
+    inline-size: 100%;
+    min-inline-size: 0;
+    block-size: 44px;
     background: linear-gradient(
-        to right,
+        var(--direction, to right),
         var(--color-accent) var(--progress),
         var(--color-line-strong) var(--progress)
       )
-      center / 100% 2px no-repeat;
+      center / 100% 1px no-repeat;
   }
-  input[type='range']::-webkit-slider-thumb {
+  #settings-rain {
+    padding: 1rem 0.25rem;
+  }
+  #settings-rain input {
+    writing-mode: vertical-lr;
+    direction: rtl;
+    --direction: to top;
+    --thumb-width: 10px;
+    --thumb-height: 5px;
+    inline-size: clamp(5rem, 100dvh - var(--panel-bottom) - 4rem, 8rem);
+    block-size: 2rem;
+    background-size: 1px 100%;
+    touch-action: none;
+  }
+  @media (any-pointer: coarse) {
+    #settings-rain input {
+      block-size: 44px;
+    }
+  }
+  input::-webkit-slider-thumb {
     appearance: none;
-    width: 0.75rem;
-    height: 0.75rem;
-    border-radius: 50%;
+    width: var(--thumb-width);
+    height: var(--thumb-height);
+    border-radius: 6px;
     background: var(--color-accent);
+    box-shadow: 0 0 7px var(--color-accent);
   }
-  input[type='range']::-moz-range-thumb {
-    width: 0.75rem;
-    height: 0.75rem;
+  input::-moz-range-thumb {
+    width: var(--thumb-width);
+    height: var(--thumb-height);
     border: none;
-    border-radius: 50%;
+    border-radius: 6px;
     background: var(--color-accent);
-  }
-  @media (max-height: 440px) {
-    [popover]:popover-open {
-      display: flex;
-      flex-direction: column;
-    }
-    fieldset {
-      min-height: 0;
-      overflow-y: auto;
-    }
-  }
-  @media (max-height: 440px) and (min-width: 500px) {
-    [popover] {
-      width: 25rem;
-    }
-    #settings-stars:not([hidden]) {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      column-gap: 1.25rem;
-      align-items: center;
-    }
-    #settings-stars label:first-child,
-    .sky-actions {
-      grid-column: 1 / -1;
-    }
+    box-shadow: 0 0 7px var(--color-accent);
   }
 </style>

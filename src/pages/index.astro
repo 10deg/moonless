@@ -21,7 +21,10 @@ const websiteSchema = {
 
 <BaseLayout description={SITE.description}>
   <StructuredData slot="head" schema={websiteSchema} />
-  <p class="motto" lang="zh-CN">无月的晴夜属于星星，无月的雨夜属于自己。</p>
+  <p class="motto" lang="zh-CN">
+    <span class="stars">无月的晴夜是星星的深海</span>
+    <span class="rain">无月的雨夜是灯下的孤岛</span>
+  </p>
   {
     (title || byline || page.body?.trim()) && (
       <div class="home">
@@ -50,6 +53,10 @@ const websiteSchema = {
     font: 0.95rem/2 var(--font-display);
     letter-spacing: 0.1em;
     text-wrap: balance;
+  }
+  :global(html[data-theme='stars']) .rain,
+  :global(html[data-theme='rain']) .stars {
+    display: none;
   }
   .home {
     margin-block: auto;

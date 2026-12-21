@@ -13,7 +13,6 @@ import NightSky from '../components/NightSky.astro';
 import SkySettings from '../components/SkySettings.astro';
 import ThemePicker from '../components/ThemePicker.astro';
 import { weatherKey, maxAge } from '../lib/weather';
-import SocialLinks from '../components/SocialLinks.astro';
 
 interface Props {
   title?: string;
@@ -135,7 +134,7 @@ const isActive = (href: string) => {
     <footer class="site-footer">
       <SkySettings />
       <slot name="dateline" />
-      <SocialLinks />
+      <slot name="social" />
     </footer>
 
     <CodeCopy />

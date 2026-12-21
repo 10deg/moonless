@@ -2,6 +2,7 @@
 # 复制到同一目录，例如 my-project.md。文件名也是其他项目引用的 ID。
 title: 项目名称
 publishDate: 2026-12-20
+# 手机竖屏三列布局可用 description: |- 并在下方缩进两格分行填写。
 description: 用一句话介绍项目。
 draft: false
 # 以下均可选。去掉行首的井号即可启用。

@@ -1,7 +1,7 @@
 ---
 title: LunarMap_sta
 description: 静态月面地图
-thumbnail: [./map/14-12.avif, ./map/15-12.avif, ./map/14-13.avif, ./map/15-13.avif]
+thumbnail: ./lunarmap.svg
 repo: https://github.com/10deg/LunarMap_sta
 link: https://10deg.github.io/LunarMap_sta/
 parents: [tsukikage]

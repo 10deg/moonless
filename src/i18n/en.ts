@@ -30,7 +30,7 @@ export const en = {
   'sky.settings': 'Background settings',
   'sky.stars': 'Moon',
   'sky.rain': 'Rain',
-  'sky.magnitude': 'Limiting magnitude',
+  'sky.magnitude': 'Magnitude',
   'sky.unit': ' mag',
   'sky.lines': 'Constellation lines',
   'sky.spikes': 'Star spikes',
@@ -38,9 +38,7 @@ export const en = {
   'sky.density': 'Rain density',
   'sky.speed': 'Fall speed',
   'sky.length': 'Streak length',
-  'sky.reset': 'Reset defaults',
   'sky.shuffle': 'Random sky',
-  'sky.credits': 'Star chart credits',
   'social.label': 'Social links',
 
   // Pagination
@@ -85,8 +83,8 @@ export const en = {
   // Works
   'works.title': 'Works',
   'works.parents': 'From',
-  'works.peers': 'Related works',
-  'works.children': 'Branches',
+  'works.peers': 'Related projects',
+  'works.children': 'Subprojects',
   'work.visit': 'Visit project',
   'work.repository': 'View repository',
 

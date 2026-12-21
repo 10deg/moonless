@@ -22,10 +22,9 @@ export const SITE = {
   author: '10deg',
 } as const;
 
-/** Text links in the footer. Site-relative paths get the configured base. */
+/** Text links in the About footer. Site-relative paths get the configured base. */
 export const SOCIAL_LINKS: readonly { label: string; href: string }[] = [
   { label: 'GitHub', href: 'https://github.com/10deg' },
-  { label: 'RSS', href: '/rss.xml' },
 ];
 
 /** Giscus — GitHub Discussions-backed comments on blog posts.

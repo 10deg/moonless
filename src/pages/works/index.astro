@@ -45,8 +45,21 @@ const rows = arrange(nodes);
             >
               <circle cx="3" cy="3" r="2.2" fill="currentColor" stroke="none"></circle>
             </marker>
+            <marker
+              id="child-arrow"
+              viewBox="0 0 10 10"
+              refX="8"
+              refY="5"
+              markerWidth="10"
+              markerHeight="10"
+              markerUnits="userSpaceOnUse"
+              orient="auto"
+            >
+              <polyline points="2,1 8,5 2,9" stroke-linecap="round" stroke-linejoin="round"
+              ></polyline>
+            </marker>
           </defs>
-          <g marker-start="url(#port)" marker-end="url(#port)"></g>
+          <g></g>
         </svg>
         {
           rows.map((row) => (
@@ -95,7 +108,13 @@ const rows = arrange(nodes);
                       <a href={withBase(`/works/${id}/`)}>{entry.data.title}</a>
                     )}
                   </h2>
-                  {!isPage && entry.data.description && <p>{entry.data.description}</p>}
+                  {!isPage && entry.data.description && (
+                    <p>
+                      {entry.data.description.split('\n').map((line) => (
+                        <span>{line}</span>
+                      ))}
+                    </p>
+                  )}
                   {parents.length > 0 && (
                     <span class="visually-hidden">
                       {t('works.parents')} {parents.map((parent) => names.get(parent)).join(' / ')}
@@ -156,7 +175,7 @@ const rows = arrange(nodes);
       const bounds = flow.getBoundingClientRect();
       const positions = new Map<string, Anchor>();
       const peerLinks = new Set<string>();
-      const edges: [string, string][] = [];
+      const edges: [string, string, 'child' | 'peer'][] = [];
       let previous = -1;
       let row = 0;
       for (const card of flow.querySelectorAll<HTMLElement>('[data-project]')) {
@@ -167,28 +186,30 @@ const rows = arrange(nodes);
         const preview = card.querySelector('.preview')?.getBoundingClientRect() ?? box;
         positions.set(id, {
           x: box.left + box.width / 2 - bounds.left,
-          left: box.left - bounds.left,
-          right: box.right - bounds.left,
+          left: preview.left - bounds.left,
+          right: preview.right - bounds.left,
           coverY: preview.top + preview.height / 2 - bounds.top,
           index: positions.size,
           top: box.top - bounds.top,
           bottom: box.bottom - bounds.top,
           row,
         });
-        for (const parent of JSON.parse(card.dataset.parents!)) edges.push([parent, id]);
+        for (const parent of JSON.parse(card.dataset.parents!)) edges.push([parent, id, 'child']);
         for (const peer of JSON.parse(card.dataset.peers!)) {
           const key = JSON.stringify([id, peer].sort());
-          if (!peerLinks.has(key)) edges.push([id, peer]);
+          if (!peerLinks.has(key)) edges.push([id, peer, 'peer']);
           peerLinks.add(key);
         }
       }
       const paths = document.createDocumentFragment();
-      for (const [from, to] of edges) {
+      for (const [from, to, relation] of edges) {
         const start = positions.get(from);
         const end = positions.get(to);
         if (!start || !end) continue;
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         path.setAttribute('d', connector(start, end, bounds.width));
+        if (relation === 'peer') path.setAttribute('marker-start', 'url(#port)');
+        path.setAttribute('marker-end', relation === 'peer' ? 'url(#port)' : 'url(#child-arrow)');
         path.dataset.from = from;
         path.dataset.to = to;
         paths.append(path);
@@ -291,6 +312,10 @@ const rows = arrange(nodes);
     letter-spacing: 0.04em;
     margin: 0.15rem 0 0;
   }
+  .level:has(article:nth-child(3)) p {
+    margin-inline: -1.75cqw;
+    text-wrap: balance;
+  }
   @media (max-width: 360px) {
     work-flow {
       margin-inline: -0.5rem;
@@ -298,6 +323,7 @@ const rows = arrange(nodes);
   }
   @container (max-width: 32rem) {
     .flow {
+      --cover-width: 28cqw;
       padding-inline: min(3cqw, 0.5rem);
     }
     .level {
@@ -310,9 +336,14 @@ const rows = arrange(nodes);
       width: max(8.5rem, 42cqw);
     }
     .level:has(article:nth-child(3)) article {
-      width: 28cqw;
+      width: var(--cover-width);
     }
-    .level:has(article:nth-child(3)) h2 {
+    /* Keep covers aligned with the three-column row while giving captions room. */
+    .flow:has(article:nth-child(3)) .preview {
+      width: var(--cover-width);
+      margin-inline: auto;
+    }
+    .flow:has(article:nth-child(3)) h2 {
       margin-inline: -1.5cqw;
       font-size: clamp(0.75rem, 4.2cqw, 1rem);
       letter-spacing: 0;
@@ -320,8 +351,11 @@ const rows = arrange(nodes);
     .external {
       gap: 0.15em;
     }
-    .level:has(article:nth-child(3)) p {
-      text-wrap: balance;
+    @media (orientation: portrait) {
+      .level:has(article:nth-child(3)) p span {
+        display: block;
+        font-size: clamp(0.6875rem, 5.1cqw, 0.75rem);
+      }
     }
     .preview {
       margin-bottom: 0.5rem;

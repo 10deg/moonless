@@ -27,7 +27,11 @@ const bundlePath = withBase('/pagefind/');
             bundlePath,
             showImages: false,
             showSubResults: true,
+            translations: { placeholder: '' },
           });
+          container
+            .querySelector('input[type="text"]')
+            ?.setAttribute('aria-labelledby', 'search-title');
         };
 
         if (typeof window.PagefindUI === 'function') {
@@ -90,11 +94,6 @@ const bundlePath = withBase('/pagefind/');
     padding-inline: 2.25rem 4.75rem;
     font-size: 1rem;
     font-weight: 400;
-  }
-
-  #search :global(.pagefind-ui__search-input::placeholder) {
-    color: var(--color-muted);
-    opacity: 1;
   }
 
   #search :global(.pagefind-ui__form::before) {

@@ -202,6 +202,7 @@ button:hover {
 }
 .site-footer {
   grid-area: footer;
+  min-height: var(--footer-height);
   display: flex;
   align-items: center;
   justify-content: space-between;

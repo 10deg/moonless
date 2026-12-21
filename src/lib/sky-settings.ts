@@ -16,17 +16,16 @@ export const defaults = {
 };
 
 type Settings = typeof defaults;
-const key = 'moonless:sky:v1';
 
 export function parseSettings(value: unknown): Settings {
   const result = { ...defaults };
   if (!value || typeof value !== 'object') return result;
-  const saved = value as Partial<Settings>;
+  const candidate = value as Partial<Settings>;
   for (const name of ['lines', 'spikes', 'twinkle'] as const) {
-    if (typeof saved[name] === 'boolean') result[name] = saved[name];
+    if (typeof candidate[name] === 'boolean') result[name] = candidate[name];
   }
   for (const name of Object.keys(ranges) as (keyof typeof ranges)[]) {
-    const n = saved[name];
+    const n = candidate[name];
     const { min, max, step } = ranges[name];
     if (
       typeof n === 'number' &&
@@ -40,23 +39,10 @@ export function parseSettings(value: unknown): Settings {
   return result;
 }
 
-function load() {
-  try {
-    return parseSettings(JSON.parse(localStorage.getItem(key) ?? 'null'));
-  } catch {
-    return { ...defaults };
-  }
-}
-
-// The view direction is deliberately separate from persistent display options.
-export let settings = typeof window === 'undefined' ? { ...defaults } : load();
+// Astro navigation keeps this module alive. A full reload starts from defaults.
+export let settings = { ...defaults };
 
 export function updateSettings(change: Partial<Settings>) {
   settings = parseSettings({ ...settings, ...change });
-  try {
-    localStorage.setItem(key, JSON.stringify(settings));
-  } catch {
-    // Keep the in-memory settings when storage is unavailable.
-  }
   window.dispatchEvent(new Event('skysettingschange'));
 }
