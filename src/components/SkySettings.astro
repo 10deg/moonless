@@ -144,10 +144,12 @@ const panels = [
 
 <style>
   sky-settings {
-    --left: max(0.75rem, env(safe-area-inset-left), min(var(--page-pad) - 12px, 4rem));
+    --left: max(0.25rem, env(safe-area-inset-left), min(var(--page-pad) - 52px, 4rem));
+    --panel-left: max(var(--left), 0.875rem);
     --bottom: max(var(--edge), env(safe-area-inset-bottom));
     --panel-bottom: calc(var(--bottom) + 44px + 0.5rem);
     position: fixed;
+    z-index: 1;
     left: var(--left);
     bottom: var(--bottom);
     color: var(--color-muted);
@@ -162,12 +164,17 @@ const panels = [
     display: grid;
     place-items: center;
   }
+  @media (max-width: 700px) {
+    sky-settings {
+      --left: max(0.25rem, env(safe-area-inset-left), var(--page-pad) - 12px);
+    }
+  }
   [popover] {
     position: fixed;
-    inset: auto auto var(--panel-bottom) var(--left);
+    inset: auto auto var(--panel-bottom) var(--panel-left);
     margin: 0;
     padding: 0.5rem 1.125rem 0.25rem;
-    width: min(21rem, 100% - 2 * var(--left));
+    width: min(21rem, 100% - 2 * var(--panel-left));
     max-height: calc(100dvh - var(--panel-bottom) - max(0.75rem, env(safe-area-inset-top)));
     overflow: auto;
     overscroll-behavior: contain;
@@ -314,11 +321,6 @@ const panels = [
     background: var(--color-accent);
   }
   @media (max-height: 440px) {
-    /* Let the footer follow the text when there's no room for a fixed button. */
-    sky-settings {
-      position: static;
-      margin-left: -12px;
-    }
     [popover]:popover-open {
       display: flex;
       flex-direction: column;

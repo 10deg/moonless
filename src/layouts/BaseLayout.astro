@@ -10,6 +10,7 @@ import { SITE, NAV_ITEMS } from '../consts';
 import { locale, navLabel, t } from '../i18n';
 import CodeCopy from '../components/CodeCopy.astro';
 import NightSky from '../components/NightSky.astro';
+import SkySettings from '../components/SkySettings.astro';
 import ThemePicker from '../components/ThemePicker.astro';
 import { weatherKey, maxAge } from '../lib/weather';
 import SocialLinks from '../components/SocialLinks.astro';
@@ -105,9 +106,8 @@ const isActive = (href: string) => {
             </a>
           ))
         }
-      </nav>
-      <div class="site-tools">
         <a
+          class="nav-search"
           href={withBase('/search/')}
           aria-label={t('nav.search')}
           title={t('nav.search')}
@@ -125,7 +125,7 @@ const isActive = (href: string) => {
             <path d="m16 16 5.3 5.3"></path>
           </svg>
         </a>
-      </div>
+      </nav>
     </header>
 
     <main>
@@ -133,6 +133,7 @@ const isActive = (href: string) => {
     </main>
 
     <footer class="site-footer">
+      <SkySettings />
       <slot name="dateline" />
       <SocialLinks />
     </footer>

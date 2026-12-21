@@ -291,9 +291,14 @@ const rows = arrange(nodes);
     letter-spacing: 0.04em;
     margin: 0.15rem 0 0;
   }
+  @media (max-width: 360px) {
+    work-flow {
+      margin-inline: -0.5rem;
+    }
+  }
   @container (max-width: 32rem) {
     .flow {
-      padding-inline: 0.5rem;
+      padding-inline: min(3cqw, 0.5rem);
     }
     .level {
       column-gap: 4cqw;
@@ -308,8 +313,12 @@ const rows = arrange(nodes);
       width: 28cqw;
     }
     .level:has(article:nth-child(3)) h2 {
+      margin-inline: -1.5cqw;
       font-size: clamp(0.75rem, 4.2cqw, 1rem);
       letter-spacing: 0;
+    }
+    .external {
+      gap: 0.15em;
     }
     .level:has(article:nth-child(3)) p {
       text-wrap: balance;
@@ -323,6 +332,11 @@ const rows = arrange(nodes);
     article p {
       font-size: 0.75rem;
       letter-spacing: 0;
+    }
+  }
+  @container (max-width: 14.5rem) {
+    .level:has(article:nth-child(3)) .external svg {
+      display: none;
     }
   }
 </style>

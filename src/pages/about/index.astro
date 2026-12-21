@@ -1,7 +1,6 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import SkySettings from '../../components/SkySettings.astro';
 import { SITE } from '../../consts';
 import { t } from '../../i18n';
 
@@ -26,7 +25,6 @@ const { title, links } = page.data;
       )
     }
   </section>
-  <SkySettings slot="dateline" />
 </BaseLayout>
 
 <style>
