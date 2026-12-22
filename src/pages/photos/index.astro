@@ -1,121 +1,71 @@
 ---
 import { Image } from 'astro:assets';
-import { getCollection, render } from 'astro:content';
+import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { formatDate, t } from '../../i18n';
+import { t } from '../../i18n';
+import { photoAlbums } from '../../lib/albums';
+import { withBase } from '../../lib/url';
 
-const photos = (await getCollection('photos', ({ data }) => !data.draft)).sort(
-  (a, b) => b.data.publishDate.valueOf() - a.data.publishDate.valueOf(),
-);
-const entries = await Promise.all(
-  photos.map(async (entry) => {
-    const { Content } = await render(entry);
-    return { ...entry, Content };
-  }),
-);
+const albums = photoAlbums(await getCollection('photos'), t('photos.unfiled'));
 ---
 
-<BaseLayout title={t('photos.title')}>
-  <section
-    class="section archive"
-    aria-labelledby="photos-title"
-    data-pagefind-body={entries.length > 0 || undefined}
-  >
-    <h1 id="photos-title" class="section-title">{t('photos.title')}</h1>
+<BaseLayout title={t('nav.photos')}>
+  <section class="section archive" aria-labelledby="photos-title">
+    <h1 id="photos-title" class="visually-hidden">{t('nav.photos')}</h1>
     {
-      entries.length > 0 ? (
-        <div class="photo-wall">
-          {entries.map(({ id, data, Content }) => {
-            const date = data.takenOn ?? data.publishDate;
-            return (
-              <figure class="photo" id={`photo-${id}`}>
-                <Image
-                  src={data.photo}
-                  alt={data.alt}
-                  widths={[360, 640, 960]}
-                  sizes="(max-width: 580px) 100vw, (max-width: 960px) 50vw, 33vw"
-                />
-                <figcaption>
-                  {data.title && <h2>{data.title}</h2>}
-                  <div class="prose photo-caption">
-                    <Content />
-                  </div>
-                  <div class="entry-meta">
-                    <time datetime={date.toISOString()}>{formatDate(date, 'short')}</time>
-                    {data.location && <span>{data.location}</span>}
-                    {data.camera && <span>{data.camera}</span>}
-                    {data.settings && <span>{data.settings}</span>}
-                  </div>
-                </figcaption>
-              </figure>
-            );
-          })}
-        </div>
+      albums.length > 0 ? (
+        <nav class="albums" aria-labelledby="photos-title">
+          {albums.map(({ title, slug, entries }) => (
+            <a href={withBase(`/photos/${slug}/`)}>
+              <Image
+                src={entries[0].data.photo}
+                alt=""
+                widths={[240, 480, 720, 960]}
+                sizes="(max-width: 960px) 40vw, 300px"
+              />
+              <span>{title}</span>
+            </a>
+          ))}
+        </nav>
       ) : (
-        <p class="archive-empty" data-pagefind-ignore>
-          {t('photos.empty')}
-        </p>
+        <p class="archive-empty">{t('photos.empty')}</p>
       )
     }
   </section>
 </BaseLayout>
 
 <style>
-  .photo-wall {
-    columns: 3;
-    column-gap: clamp(1.25rem, 3vw, 2.5rem);
+  .albums {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2rem clamp(1.25rem, 3vw, 2.5rem);
+    align-items: start;
   }
-
-  .photo {
-    display: inline-block;
-    width: 100%;
-    margin: 0 0 2rem;
-    break-inside: avoid;
-    scroll-margin-top: var(--anchor-offset);
+  .albums a {
+    display: grid;
+    gap: 0.75rem;
+    text-align: center;
+    font: 1rem/1.5 var(--font-display);
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
   }
-
-  .photo img {
+  .albums img {
     display: block;
     width: 100%;
     height: auto;
-    background: var(--color-soft);
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
   }
-
-  .photo figcaption {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.35rem;
-    margin-top: 0.75rem;
-    overflow-wrap: anywhere;
-  }
-
-  .photo h2 {
-    max-width: none;
-    margin: 0;
-    font-family: var(--font-body);
-    font-size: 1rem;
-    font-weight: 600;
-    line-height: 1.45;
-  }
-
-  .photo-caption {
-    color: var(--color-muted);
-    font-size: 0.9375rem;
-  }
-
-  .photo-caption:empty {
-    display: none;
-  }
-
   @media (max-width: 960px) {
-    .photo-wall {
-      columns: 2;
+    .albums {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem 1rem;
     }
   }
-
   @media (max-width: 580px) {
-    .photo-wall {
-      columns: 1;
+    .albums a {
+      gap: 0.5rem;
+      font-size: 0.875rem;
     }
   }
 </style>

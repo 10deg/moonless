@@ -88,8 +88,8 @@ export const en = {
   'work.visit': 'Visit project',
   'work.repository': 'View repository',
 
-  'photos.title': 'Photos',
   'photos.empty': 'No photos yet.',
+  'photos.unfiled': 'Uncategorized',
   'pieces.title': 'Pieces',
   'pieces.empty': 'No pieces yet.',
 

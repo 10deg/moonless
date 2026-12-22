@@ -1,8 +1,6 @@
 ---
 title: Tsukikage
-description: |-
-  月面光照模拟
-  与月面地图
+description: 月面光照模拟与月面地图
 thumbnail: ./tsukikage.png
 repo: https://github.com/10deg/Tsukikage
 link: https://github.com/10deg/Tsukikage/releases/latest

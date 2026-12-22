@@ -1,8 +1,6 @@
 ---
 title: PlanetPhase
-description: |-
-  行星地图
-  与相位模拟
+description: 行星地图与相位模拟
 thumbnail: ./planetphase.svg
 repo: https://github.com/10deg/PlanetPhase
 order: 1

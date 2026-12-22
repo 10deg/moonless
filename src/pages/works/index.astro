@@ -83,7 +83,7 @@ const rows = arrange(nodes);
                     {isPage || entry.data.repo ? (
                       <a
                         href={isPage ? entry.data.link : entry.data.repo}
-                        class:list={['external', { published: isPage }]}
+                        class:list={{ published: isPage }}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={
@@ -94,27 +94,11 @@ const rows = arrange(nodes);
                         title={isPage ? entry.data.link : entry.data.repo}
                       >
                         {isPage ? entry.data.linkLabel : entry.data.title}
-                        <svg
-                          viewBox="0 0 12 12"
-                          aria-hidden="true"
-                          stroke="currentColor"
-                          fill="none"
-                          stroke-width="1.2"
-                        >
-                          <path d="M2 10 10 2M3 2h7v7" />
-                        </svg>
                       </a>
                     ) : (
                       <a href={withBase(`/works/${id}/`)}>{entry.data.title}</a>
                     )}
                   </h2>
-                  {!isPage && entry.data.description && (
-                    <p>
-                      {entry.data.description.split('\n').map((line) => (
-                        <span>{line}</span>
-                      ))}
-                    </p>
-                  )}
                   {parents.length > 0 && (
                     <span class="visually-hidden">
                       {t('works.parents')} {parents.map((parent) => names.get(parent)).join(' / ')}
@@ -183,7 +167,10 @@ const rows = arrange(nodes);
         if (box.top !== previous) row++;
         previous = box.top;
         const id = card.dataset.project!;
-        const preview = card.querySelector('.preview')?.getBoundingClientRect() ?? box;
+        const cover = card.querySelector('.preview');
+        // Anchor peer links to the visible logo, keeping the larger click target.
+        const preview =
+          (cover?.querySelector('.logo img') ?? cover)?.getBoundingClientRect() ?? box;
         positions.set(id, {
           x: box.left + box.width / 2 - bounds.left,
           left: preview.left - bounds.left,
@@ -276,45 +263,17 @@ const rows = arrange(nodes);
     aspect-ratio: 1.8;
     margin-bottom: 0.75rem;
   }
-  .preview:not(:has(img)) {
-    outline: var(--hairline);
-    outline-offset: -1px;
-  }
-  .preview:not(:has(img)):is(:hover, :focus-visible) {
-    outline-color: var(--color-muted);
-  }
-  .external {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.28em;
-  }
   .published {
+    display: inline-block;
     font: 0.875rem/1.6 var(--font-body);
     color: var(--color-muted);
     padding-block: 0.5rem;
     letter-spacing: 0.04em;
   }
-  .external svg {
-    width: 0.56em;
-    height: 0.56em;
-    align-self: center;
-    color: var(--color-muted);
-  }
   h2 {
     font-size: 1.175rem;
     line-height: 1.5;
     letter-spacing: 0.035em;
-  }
-  article p {
-    font-size: 0.8125rem;
-    color: var(--color-muted);
-    line-height: 1.6;
-    letter-spacing: 0.04em;
-    margin: 0.15rem 0 0;
-  }
-  .level:has(article:nth-child(3)) p {
-    margin-inline: -1.75cqw;
-    text-wrap: balance;
   }
   @media (max-width: 360px) {
     work-flow {
@@ -348,29 +307,11 @@ const rows = arrange(nodes);
       font-size: clamp(0.75rem, 4.2cqw, 1rem);
       letter-spacing: 0;
     }
-    .external {
-      gap: 0.15em;
-    }
-    @media (orientation: portrait) {
-      .level:has(article:nth-child(3)) p span {
-        display: block;
-        font-size: clamp(0.6875rem, 5.1cqw, 0.75rem);
-      }
-    }
     .preview {
       margin-bottom: 0.5rem;
     }
     h2 {
       font-size: 1rem;
-    }
-    article p {
-      font-size: 0.75rem;
-      letter-spacing: 0;
-    }
-  }
-  @container (max-width: 14.5rem) {
-    .level:has(article:nth-child(3)) .external svg {
-      display: none;
     }
   }
 </style>

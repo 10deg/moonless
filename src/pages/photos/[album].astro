@@ -1,0 +1,86 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { t } from '../../i18n';
+import { photoAlbums } from '../../lib/albums';
+
+export async function getStaticPaths() {
+  const albums = photoAlbums(await getCollection('photos'), t('photos.unfiled'));
+  return albums.map(({ slug, title, entries }) => ({
+    params: { album: slug },
+    props: { title, photos: entries },
+  }));
+}
+
+const { title, photos } = Astro.props;
+const entries = await Promise.all(
+  photos.map(async (entry) => {
+    const { Content } = await render(entry);
+    return { ...entry, Content };
+  }),
+);
+---
+
+<BaseLayout title={`${title} — ${t('nav.photos')}`}>
+  <section class="section archive" aria-labelledby="album-title" data-pagefind-body>
+    <h1 id="album-title" class="visually-hidden">{title}</h1>
+    <div class="photo-wall">
+      {
+        entries.map(({ id, data, body, Content }) => (
+          <figure class="photo" id={`photo-${id}`}>
+            <Image
+              src={data.photo}
+              alt={data.alt}
+              widths={[360, 640, 960]}
+              sizes="(max-width: 580px) 100vw, (max-width: 960px) 50vw, 33vw"
+            />
+            {(body?.trim() || data.title) && (
+              <figcaption class="prose">{body?.trim() ? <Content /> : data.title}</figcaption>
+            )}
+          </figure>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .photo-wall {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2rem clamp(1.25rem, 3vw, 2.5rem);
+    align-items: start;
+  }
+
+  .photo {
+    margin: 0;
+    scroll-margin-top: var(--anchor-offset);
+  }
+
+  .photo img {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: var(--color-soft);
+  }
+
+  .photo figcaption {
+    margin-top: 0.75rem;
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+    text-align: center;
+  }
+
+  @media (max-width: 960px) {
+    .photo-wall {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 580px) {
+    .photo-wall {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

@@ -55,6 +55,7 @@ const photos = defineCollection({
     z.object({
       photo: image(),
       alt: z.string().trim().min(1),
+      album: z.string().trim().optional(),
       title: z.string().optional(),
       publishDate: z.coerce.date(),
       takenOn: z.coerce.date().optional(),
