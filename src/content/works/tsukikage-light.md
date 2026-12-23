@@ -1,5 +1,5 @@
 ---
-title: 光照模拟
+title: LunarLight
 thumbnail: ./tsukikage.png
 repo: https://github.com/10deg/Tsukikage/tree/main/web/static
 parents: [tsukikage]

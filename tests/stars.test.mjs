@@ -249,11 +249,12 @@ test('hover eases in, fades out more slowly and reverses without jumping', () =>
   assert.deepEqual(hoverFade(1, false, 0.55), { phase: 0, light: 0 });
 });
 
-test('lines start on, names start off and each can be toggled independently', () => {
+test('lines and names start on and can be toggled independently', () => {
+  assert.deepEqual(parseSettings({ labels: false }), { ...defaults, labels: false });
   assert.deepEqual(parseSettings(null), {
     magnitude: 6.5,
     lines: true,
-    labels: false,
+    labels: true,
     spikeLength: 100,
     starSize: 100,
     twinkle: true,

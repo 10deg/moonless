@@ -1,5 +1,5 @@
 ---
-title: 月面地图
+title: LunarMap
 thumbnail: ./lunarmap-tsukikage.svg
 repo: https://github.com/10deg/Tsukikage/tree/main/web/map
 parents: [tsukikage]
