@@ -62,8 +62,6 @@
 
 html {
   background-color: var(--color-base);
-  background-image: var(--sky-glow);
-  background-attachment: fixed;
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: 16px;
@@ -91,8 +89,7 @@ main {
   min-width: 0;
 }
 
-/* Fixed ambient canvas. It sits behind the page content, above the html
-   background, so panels and open space can both reveal it. */
+/* Paint the glow and animated sky on the same fixed surface across both columns. */
 .night-sky {
   position: fixed;
   inset: 0;
@@ -100,6 +97,8 @@ main {
   display: block;
   width: 100%;
   height: 100%;
+  background-image: var(--sky-glow);
+  background-repeat: no-repeat;
   pointer-events: none;
 }
 
@@ -619,19 +618,12 @@ pre code {
     width: 1.125rem;
     height: 1.125rem;
   }
-  /* Fade complete lines as they pass the footer controls. */
+  /* Keep the sky visible through the footer, including when its slots are empty. */
   .site-footer {
     position: sticky;
     bottom: var(--edge);
     gap: 0.5rem;
-  }
-  .site-footer::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: -1.75rem 0 calc(-1 * var(--edge)) calc(-1 * var(--page-pad));
-    background: linear-gradient(transparent, var(--color-base) 1.75rem);
-    pointer-events: none;
+    text-shadow: 0 1px 4px var(--color-base);
   }
   .reading-meta {
     gap: 0.5rem;

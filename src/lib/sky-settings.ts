@@ -9,8 +9,8 @@ export const ranges = {
 
 export const defaults = {
   magnitude: ranges.magnitude.max,
-  lines: true,
-  labels: true,
+  lines: false,
+  labels: false,
   spikeLength: 100,
   starSize: 100,
   twinkle: true,

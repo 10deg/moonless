@@ -10,4 +10,4 @@
 
 悬停时显示的[星座名称](src/data/constellation-names.json)按星座缩写与连线匹配。拉丁文全名和缩写参照[国际天文学联合会星座表](https://www.iau.org/IAU/Astronomy-FAQs/Constellations.aspx)，中文名参照[中文星座表](https://icourse.club/uploads/files/882c002254b4a02ccc0e7dbc2c38417df297dab6.pdf#page=54)。
 
-鼠标悬停或在触屏上轻点时，网站将屏幕位置反投影到天球，转换到 B1875 坐标系，再按 [Roman（1987）的星座边界表 VI/42](https://vizier.cfa.harvard.edu/ftp/cats/VI/42/) 确定所属星座。[本地边界表](src/data/constellation-boundaries.dat)保留了原始数据的顺序。星座名称与边界共用一个开关，默认开启。点虚线轮廓由同一份边界表生成。星等上限和连线开关不影响天区判定。
+鼠标悬停或在触屏上轻点时，网站将屏幕位置反投影到天球，转换到 B1875 坐标系，再按 [Roman（1987）的星座边界表 VI/42](https://vizier.cfa.harvard.edu/ftp/cats/VI/42/) 确定所属星座。[本地边界表](src/data/constellation-boundaries.dat)保留了原始数据的顺序。星座连线由独立开关控制，星座名称与边界共用另一个开关。两个开关默认关闭。点虚线轮廓由同一份边界表生成。星等上限和连线开关不影响天区判定。
