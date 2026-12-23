@@ -23,6 +23,7 @@ export const zh: UIStrings = {
   'sky.spikeLength': '星芒长度',
   'sky.starSize': '星点大小',
   'sky.twinkle': '星光闪烁',
+  'sky.milkyWay': '银河',
   'sky.density': '雨滴密度',
   'sky.speed': '下落速度',
   'sky.length': '雨丝长度',

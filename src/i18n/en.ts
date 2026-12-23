@@ -37,6 +37,7 @@ export const en = {
   'sky.spikeLength': 'Spike length',
   'sky.starSize': 'Star size',
   'sky.twinkle': 'Twinkling',
+  'sky.milkyWay': 'Milky Way',
   'sky.density': 'Rain density',
   'sky.speed': 'Fall speed',
   'sky.length': 'Streak length',

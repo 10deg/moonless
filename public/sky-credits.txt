@@ -8,6 +8,14 @@ Moonless uses the 8,874 entries with Johnson V <= 6.50. Positions (ICRS,
 epoch J1991.25) are quantized for screen display. B-V selects one of three
 tints. Stellar brightness is compressed for display.
 
+Milky Way background derived from Deep Star Maps 2020, Ernie Wright,
+NASA/Goddard Space Flight Center Scientific Visualization Studio.
+https://science.nasa.gov/svs/deep-star-maps-2020/
+Source: milkyway_2020_8k_gal.exr (Gaia DR2, Gaia team/ESA).
+Moonless cropped the Galactic band, integrated the faint-star flux,
+adjusted its colour and brightness, and simulated individual faint
+points according to local surface brightness.
+
 Constellation lines © Stellarium team, Modern sky culture, version 25.4.
 https://github.com/Stellarium/stellarium/tree/v25.4/skycultures/modern
 Moonless converted the lines to pairs of star indices with a constellation ID

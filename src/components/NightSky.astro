@@ -1,4 +1,7 @@
-<canvas id="night-sky" class="night-sky" aria-hidden="true" transition:persist="night-sky"></canvas>
+<div class="night-sky" aria-hidden="true" transition:persist="night-sky">
+  <canvas id="milky-way" width="0" height="0"></canvas>
+  <canvas id="night-sky"></canvas>
+</div>
 <div id="sky-label" transition:persist="sky-label" aria-hidden="true" data-pagefind-ignore>
   <template>
     <div class="sky-name">
@@ -15,20 +18,28 @@
   let sky: ReturnType<typeof createSky>;
   function connect() {
     const canvas = document.getElementById('night-sky');
+    const galaxy = document.getElementById('milky-way');
     const label = document.getElementById('sky-label');
-    if (!(canvas instanceof HTMLCanvasElement) || !label) return;
+    if (!(canvas instanceof HTMLCanvasElement) || !(galaxy instanceof HTMLCanvasElement) || !label)
+      return;
     if (sky?.canvas === canvas) {
       sky.sync();
       return;
     }
     sky?.dispose();
-    sky = createSky(canvas, label);
+    sky = createSky(canvas, galaxy, label);
   }
   document.addEventListener('astro:page-load', connect);
   connect();
 </script>
 
 <style>
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
   #sky-label {
     position: fixed;
     inset: 0;

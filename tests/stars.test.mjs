@@ -252,6 +252,7 @@ test('hover eases in, fades out more slowly and reverses without jumping', () =>
 test('lines and names start off and can be enabled independently', () => {
   assert.deepEqual(parseSettings({ lines: true }), { ...defaults, lines: true });
   assert.deepEqual(parseSettings({ labels: true }), { ...defaults, labels: true });
+  assert.deepEqual(parseSettings({ milkyWay: false }), { ...defaults, milkyWay: false });
   assert.deepEqual(parseSettings(null), {
     magnitude: 6.5,
     lines: false,
@@ -259,6 +260,7 @@ test('lines and names start off and can be enabled independently', () => {
     spikeLength: 100,
     starSize: 100,
     twinkle: true,
+    milkyWay: true,
     density: 100,
     speed: 100,
     length: 100,

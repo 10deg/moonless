@@ -14,6 +14,7 @@ export const defaults = {
   spikeLength: 100,
   starSize: 100,
   twinkle: true,
+  milkyWay: true,
   density: 100,
   speed: 100,
   length: 100,
@@ -30,7 +31,7 @@ export function parseSettings(value: unknown): Settings {
   const result = { ...defaults };
   if (!value || typeof value !== 'object') return result;
   const candidate = value as Partial<Settings>;
-  for (const name of ['lines', 'labels', 'twinkle'] as const) {
+  for (const name of ['lines', 'labels', 'twinkle', 'milkyWay'] as const) {
     if (typeof candidate[name] === 'boolean') result[name] = candidate[name];
   }
   for (const name of Object.keys(ranges) as (keyof typeof ranges)[]) {

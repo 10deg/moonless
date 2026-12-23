@@ -2,7 +2,25 @@
 import { t } from '../i18n';
 import { defaults, ranges } from '../lib/sky-settings';
 
-const actions = ['lines', 'labels', 'twinkle', 'shuffle'] as const;
+// Offsets along and across the band, mirrored about the Galactic centre.
+const milkyWayPoints = [
+  [0, 0],
+  ...[
+    [3.1, 2.6],
+    [3.9, -1.2],
+    [6.5, 1.2],
+    [7.4, -2.1],
+    [9.6, -0.2],
+    [10.1, 2.5],
+    [12.2, -1.4],
+    [14.6, 0.1],
+  ].flatMap(([x, y]) => [
+    [x, y],
+    [-x, -y],
+  ]),
+];
+
+const actions = ['lines', 'labels', 'twinkle', 'milkyWay', 'shuffle'] as const;
 const starControls = ['magnitude', 'spikeLength', 'starSize'] as const;
 const rainControls = ['density', 'speed', 'length'] as const;
 ---
@@ -59,6 +77,13 @@ const rainControls = ['density', 'speed', 'length'] as const;
                 {name === 'labels' && <path d="M2.2 21.4 6.6 10.4l4.4 11M3.8 17.4h5.6" />}
                 {name === 'twinkle' && (
                   <path d="M9.5 4.5Q10 12 16.5 13q-6.5 1-7 8.5Q9 14 2.5 13q6.5-1 7-8.5ZM18 2v6m-3-3h6m-2 11v4m-2-2h4" />
+                )}
+                {name === 'milkyWay' && (
+                  <g transform="translate(12 12) rotate(-42)" fill="currentColor" stroke="none">
+                    {milkyWayPoints.map(([cx, cy]) => (
+                      <circle cx={cx} cy={cy} r={(1.88 - 0.087 * Math.hypot(cx, cy)).toFixed(2)} />
+                    ))}
+                  </g>
                 )}
                 {name === 'shuffle' && (
                   <path d="M3 6h2c5 0 9 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.8 5-3.5M14 9.5C15.5 7.8 17 6 19 6h2m-3-3 3 3-3 3" />
@@ -200,7 +225,8 @@ const rainControls = ['density', 'speed', 'length'] as const;
   }
   #settings-stars {
     padding: 0.5rem;
-    width: 14rem;
+    width: 14.75rem;
+    max-width: 100%;
   }
   .sky-actions,
   #settings-rain {

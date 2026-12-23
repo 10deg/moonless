@@ -3,6 +3,8 @@ import connections from '../data/constellations.bin?url&inline';
 import names from '../data/constellation-names.json';
 import boundaryData from '../data/constellation-boundaries.dat?raw';
 import { createSkyPointer } from './sky-pointer';
+import { galacticView, milkyWayFrame } from './milky-way';
+import MilkyWayWorker from './milky-way.worker?worker';
 import { ranges, settings, starScale } from './sky-settings';
 import {
   boundaryArcs,
@@ -32,7 +34,11 @@ const boundaries = readBoundaries(boundaryData, names);
 const outlines = boundaryArcs(boundaries);
 function randomSky() {
   const center = randomDirection();
-  return { view: boundaryView(center), stars: projectStars(starData, center) };
+  return {
+    view: boundaryView(center),
+    galaxy: galacticView(center),
+    stars: projectStars(starData, center),
+  };
 }
 let sky = randomSky();
 
@@ -103,7 +109,11 @@ function streak(warm: boolean, softness: number) {
 const random = (min: number, max: number) => min + Math.random() * (max - min);
 const wrap = (n: number, size: number) => ((n % size) + size) % size;
 
-export function createSky(canvas: HTMLCanvasElement, labels: HTMLElement) {
+export function createSky(
+  canvas: HTMLCanvasElement,
+  galaxy: HTMLCanvasElement,
+  labels: HTMLElement,
+) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const colours: Tint[] = [
@@ -223,6 +233,45 @@ export function createSky(canvas: HTMLCanvasElement, labels: HTMLElement) {
   }
   let field: ReturnType<typeof makeStars>;
   const drops: ReturnType<typeof makeDrop>[] = [];
+
+  // A single static layer survives twinkling, slider changes and Astro navigation.
+  let worker: Worker | undefined;
+  function resetGalaxy() {
+    worker?.terminate();
+    worker = undefined;
+    galaxy.width = 0;
+  }
+
+  function syncGalaxy() {
+    if (!settings.milkyWay || document.documentElement.dataset.theme === 'rain') {
+      resetGalaxy();
+      return;
+    }
+    if (worker || galaxy.width || document.hidden) return;
+    const frame = milkyWayFrame(sky.galaxy, width, height, field.focal);
+    if (!frame) return;
+    let task: Worker;
+    try {
+      task = new MilkyWayWorker();
+    } catch {
+      // A blocked worker must not prevent the catalogue stars from drawing.
+      return;
+    }
+    worker = task;
+    task.onerror = () => {
+      if (worker === task) resetGalaxy();
+    };
+    task.onmessage = ({ data }) => {
+      if (worker !== task) return;
+      task.terminate();
+      worker = undefined;
+      if (!data) return;
+      galaxy.width = frame.width;
+      galaxy.height = frame.height;
+      galaxy.getContext('2d')?.putImageData(new ImageData(data, frame.width, frame.height), 0, 0);
+    };
+    task.postMessage(frame);
+  }
 
   function adjustRain() {
     const base = Math.round(Math.min(720, Math.max(90, (width * height) / 3050)));
@@ -355,6 +404,7 @@ export function createSky(canvas: HTMLCanvasElement, labels: HTMLElement) {
     frame = 0;
     clearHighlight();
     canvas.toggleAttribute('data-constellations', settings.lines);
+    syncGalaxy();
     if (document.hidden) return;
     draw(0);
     if (
@@ -369,6 +419,8 @@ export function createSky(canvas: HTMLCanvasElement, labels: HTMLElement) {
   const shuffle = () => {
     sky = randomSky();
     field = makeStars();
+    resetGalaxy();
+    syncGalaxy();
     draw(0);
   };
 
@@ -382,6 +434,7 @@ export function createSky(canvas: HTMLCanvasElement, labels: HTMLElement) {
       field = makeStars();
     }
     if (settings.density !== previous.density) adjustRain();
+    if (settings.milkyWay !== previous.milkyWay) syncGalaxy();
     // A moving scene picks up slider changes on the next frame without restarting its clock.
     if (settings.twinkle !== previous.twinkle || settings.lines !== previous.lines) sync();
     else if (!frame && !document.hidden) draw(0);
@@ -397,6 +450,7 @@ export function createSky(canvas: HTMLCanvasElement, labels: HTMLElement) {
     drops.length = 0;
     field = makeStars();
     adjustRain();
+    resetGalaxy();
     sync();
   };
 
@@ -491,6 +545,7 @@ export function createSky(canvas: HTMLCanvasElement, labels: HTMLElement) {
     sync,
     dispose() {
       clearHighlight();
+      resetGalaxy();
       cancelAnimationFrame(frame);
       clearTimeout(resizeTimer);
       listeners.abort();
