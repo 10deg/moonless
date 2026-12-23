@@ -23,7 +23,7 @@ const pageTitle =
 ---
 
 <BaseLayout title={pageTitle}>
-  <section class="section archive archive-narrow" aria-labelledby="blog-title">
+  <section class="section archive" aria-labelledby="blog-title">
     <h1 id="blog-title" class="section-title">{t('blog.title')}</h1>
     <BlogList posts={page.data} tags={allTags} />
     <Pagination page={page} />

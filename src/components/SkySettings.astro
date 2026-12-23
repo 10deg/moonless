@@ -2,7 +2,8 @@
 import { t } from '../i18n';
 import { defaults, ranges } from '../lib/sky-settings';
 
-const actions = ['lines', 'spikes', 'twinkle', 'shuffle'] as const;
+const actions = ['lines', 'labels', 'twinkle', 'shuffle'] as const;
+const starControls = ['magnitude', 'spikeLength', 'starSize'] as const;
 const rainControls = ['density', 'speed', 'length'] as const;
 ---
 
@@ -16,15 +17,19 @@ const rainControls = ['density', 'speed', 'length'] as const;
   </button>
   <div id="sky-options" popover="auto" role="group" aria-label={t('sky.settings')}>
     <div id="settings-stars" role="group" aria-label={t('sky.stars')}>
-      <input
-        type="range"
-        name="magnitude"
-        aria-label={t('sky.magnitude')}
-        {...ranges.magnitude}
-        value={defaults.magnitude}
-        data-unit={t('sky.unit')}
-        autocomplete="off"
-      />
+      {
+        starControls.map((name) => (
+          <input
+            type="range"
+            name={name}
+            aria-label={t(`sky.${name}`)}
+            {...ranges[name]}
+            value={defaults[name]}
+            data-unit={name === 'magnitude' ? t('sky.unit') : '%'}
+            autocomplete="off"
+          />
+        ))
+      }
       <div class="sky-actions">
         {
           actions.map((name) => (
@@ -32,23 +37,26 @@ const rainControls = ['density', 'speed', 'length'] as const;
               type="button"
               name={name}
               aria-label={t(`sky.${name}`)}
+              title={t(`sky.${name}`)}
               aria-pressed={name === 'shuffle' ? undefined : defaults[name]}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
-                {name === 'lines' && (
-                  <>
-                    <path d="m4 18 5-11 6 8 5-9" />
+                {(name === 'lines' || name === 'labels') && (
+                  <g transform={name === 'labels' ? 'translate(5.4 -0.1) scale(0.8)' : undefined}>
+                    <path
+                      d="M20 21 15.5 11.5 12.5 4.5 3.5 3.5 7.5 9.5 15.5 11.5"
+                      stroke-width={name === 'labels' ? 1.5 : 1.25}
+                    />
                     <g fill="currentColor" stroke="none">
-                      <circle cx="4" cy="18" r="2.1" />
-                      <circle cx="9" cy="7" r="1.9" />
-                      <circle cx="15" cy="15" r="2.1" />
-                      <circle cx="20" cy="6" r="1.7" />
+                      <circle cx="20" cy="21" r="1.7" />
+                      <circle cx="15.5" cy="11.5" r="2" />
+                      <circle cx="12.5" cy="4.5" r="1.85" />
+                      <circle cx="3.5" cy="3.5" r="1.6" />
+                      <circle cx="7.5" cy="9.5" r="1.5" />
                     </g>
-                  </>
+                  </g>
                 )}
-                {name === 'spikes' && (
-                  <path d="M12 2C13.4 10 14 10.6 22 12C14 13.4 13.4 14 12 22C10.6 14 10 13.4 2 12C10 10.6 10.6 10 12 2Z" />
-                )}
+                {name === 'labels' && <path d="M2.2 21.4 6.6 10.4l4.4 11M3.8 17.4h5.6" />}
                 {name === 'twinkle' && (
                   <path d="M9.5 4.5Q10 12 16.5 13q-6.5 1-7 8.5Q9 14 2.5 13q6.5-1 7-8.5ZM18 2v6m-3-3h6m-2 11v4m-2-2h4" />
                 )}
@@ -84,15 +92,20 @@ const rainControls = ['density', 'speed', 'length'] as const;
   import { settings, updateSettings } from '../lib/sky-settings';
 
   class SkySettings extends HTMLElement {
+    private lastTap?: MouseEvent;
+
     connectedCallback() {
       this.render();
       this.addEventListener('input', this.onInput);
+      this.addEventListener('dblclick', this.onReset);
       this.addEventListener('click', this.onClick);
     }
 
     disconnectedCallback() {
       this.removeEventListener('input', this.onInput);
+      this.removeEventListener('dblclick', this.onReset);
       this.removeEventListener('click', this.onClick);
+      this.lastTap = undefined;
     }
 
     onInput = (event: Event) => {
@@ -102,8 +115,36 @@ const rainControls = ['density', 'speed', 'length'] as const;
       this.render();
     };
 
+    onReset = (event: MouseEvent) => {
+      const input = event.target;
+      if (!(input instanceof HTMLInputElement) || input.type !== 'range') return;
+      if (input.value === input.defaultValue) return;
+      input.value = input.defaultValue;
+      this.onInput(event);
+    };
+
     onClick = (event: MouseEvent) => {
       if (!(event.target instanceof Element)) return;
+      // Some touch browsers send only MouseEvent clicks, with no dblclick.
+      const previous = this.lastTap;
+      this.lastTap = undefined;
+      if (
+        event.target instanceof HTMLInputElement &&
+        (event instanceof PointerEvent
+          ? event.pointerType === 'touch'
+          : matchMedia('(any-pointer: coarse)').matches)
+      ) {
+        if (
+          previous?.target === event.target &&
+          event.timeStamp - previous.timeStamp < 350 &&
+          Math.hypot(event.clientX - previous.clientX, event.clientY - previous.clientY) < 18
+        ) {
+          this.onReset(event);
+        } else {
+          this.lastTap = event;
+        }
+        return;
+      }
       const button = event.target.closest('button');
       if (!button?.name) return;
       if (button.name === 'shuffle') {
@@ -133,38 +174,29 @@ const rainControls = ['density', 'speed', 'length'] as const;
 </script>
 
 <style>
-  sky-settings {
-    --left: max(0.25rem, env(safe-area-inset-left), min(var(--page-pad) - 52px, 4rem));
-    --panel-left: max(var(--left), 0.875rem);
-    --bottom: max(var(--edge), env(safe-area-inset-bottom));
-    --panel-bottom: calc(var(--bottom) + 44px + 0.5rem);
-    position: fixed;
-    z-index: 1;
-    left: var(--left);
-    bottom: var(--bottom);
-    color: var(--color-muted);
-  }
   :global(html[data-theme='rain']) sky-settings {
     --color-accent: color-mix(in srgb, var(--color-muted) 75%, var(--color-text));
   }
-  @media (max-width: 700px) {
-    sky-settings {
-      --left: max(0.25rem, env(safe-area-inset-left), var(--page-pad) - 12px);
-    }
+  .trigger {
+    anchor-name: --sky-trigger;
   }
   [popover] {
+    --trigger-left: calc(var(--rail-edge) + 44px);
+    --panel-bottom: max(var(--edge), env(safe-area-inset-bottom));
     position: fixed;
-    inset: auto auto var(--panel-bottom) var(--panel-left);
+    inset: auto calc(var(--trigger-left) + 0.5rem) var(--panel-bottom) auto;
+    right: calc(anchor(--sky-trigger left, var(--trigger-left)) + 0.5rem);
+    bottom: max(anchor(--sky-trigger bottom, var(--panel-bottom)), env(safe-area-inset-bottom));
     margin: 0;
     padding: 0;
-    max-width: calc(100% - 2 * var(--panel-left));
+    max-width: calc(100% - var(--trigger-left) - 1.375rem);
     max-height: calc(100dvh - var(--panel-bottom) - max(0.75rem, env(safe-area-inset-top)));
     overflow: auto;
     overscroll-behavior: contain;
     color: inherit;
     border: var(--hairline);
     border-radius: 6px;
-    background: transparent;
+    background: var(--color-panel-strong);
   }
   #settings-stars {
     padding: 0.5rem;
@@ -182,6 +214,8 @@ const rainControls = ['density', 'speed', 'length'] as const;
   }
   #settings-stars input {
     display: block;
+    touch-action: manipulation;
+    block-size: 2rem;
     inline-size: calc(100% - 1.5rem);
     margin-inline: 0.75rem;
   }
@@ -197,7 +231,11 @@ const rainControls = ['density', 'speed', 'length'] as const;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
-  button:hover,
+  @media (hover: hover) {
+    button:hover {
+      color: var(--color-text);
+    }
+  }
   sky-settings:has(:popover-open) .trigger {
     color: var(--color-text);
   }
@@ -252,9 +290,22 @@ const rainControls = ['density', 'speed', 'length'] as const;
     background-size: 1px 100%;
     touch-action: none;
   }
-  @media (any-pointer: coarse) {
+  @media (orientation: landscape) and (max-height: 535px) and (max-width: 960px) {
+    [popover] {
+      --trigger-left: calc(var(--rail-edge) + 7.5rem);
+      right: calc(var(--trigger-left) + 0.5rem);
+      right: calc(anchor(--landscape-rail left, var(--trigger-left)) + 0.5rem);
+    }
+  }
+  @media (any-pointer: coarse), (max-width: 700px), (max-height: 535px) and (max-width: 960px) {
+    #settings-stars input,
     #settings-rain input {
       block-size: 44px;
+      --thumb-width: 7px;
+      --thumb-height: 14px;
+    }
+    #settings-stars input {
+      touch-action: pan-y pinch-zoom;
     }
   }
   input::-webkit-slider-thumb {

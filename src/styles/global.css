@@ -30,11 +30,9 @@
     'Public Sans', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei',
     system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
-  --content-width: 66rem;
-  --prose-width: 66ch;
-  --reading-width: 39rem;
   --anchor-offset: 2.5rem;
   --page-pad: clamp(1.25rem, 7.5vw, 8rem);
+  --rail-edge: max(1.5rem, env(safe-area-inset-right));
   --edge: clamp(1.5rem, 7svh, 5rem);
   --baseline: 1.5rem;
   --hairline: 1px solid var(--color-line);
@@ -75,14 +73,14 @@ html {
 body {
   display: grid;
   --footer-height: 44px;
-  grid-template-areas: 'content rail' 'footer footer';
+  grid-template-areas: 'content rail' 'footer rail';
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: 1fr auto;
   column-gap: clamp(2.5rem, 7vw, 7.5rem);
-  width: min(var(--content-width), 100% - 2 * var(--page-pad));
   min-height: 100vh;
   min-height: 100svh;
-  margin: auto;
+  margin: 0;
+  margin-inline: var(--page-pad) var(--rail-edge);
   padding-block: var(--edge);
 }
 
@@ -107,7 +105,7 @@ main {
 
 /* Keep the layout's spacing while the constellation lines are visible. */
 :root[data-theme='stars']:has(.night-sky[data-constellations]) {
-  & :is(.site-header, .entry-list, .entry-row, .reading-meta, .comments-mount, .prose hr) {
+  & :is(.entry-list, .entry-row, .reading-meta, .comments-mount, .prose hr) {
     border-color: transparent;
   }
   & .dateline-divider {
@@ -145,10 +143,7 @@ button:hover {
   grid-area: rail;
   position: sticky;
   top: var(--edge);
-  height: calc(100svh - 2 * var(--edge) - var(--footer-height));
-  min-height: 27rem;
-  padding-left: clamp(1rem, 2.25vw, 2.25rem);
-  border-left: var(--hairline);
+  min-height: calc(100svh - 2 * var(--edge));
   align-self: start;
   display: flex;
   flex-direction: column;
@@ -157,6 +152,7 @@ button:hover {
   color: var(--color-muted);
 }
 .brand,
+.nav-search,
 .site-nav a {
   display: flex;
   align-items: center;
@@ -172,7 +168,8 @@ button:hover {
   font-size: 1.25rem;
   letter-spacing: 0.27em;
 }
-.masthead {
+.masthead,
+.rail-tools {
   display: grid;
   justify-items: center;
   gap: 0.25rem;
@@ -184,6 +181,7 @@ button:hover {
   margin-block: auto;
   gap: clamp(0.125rem, 1.8svh, 1.125rem);
 }
+.nav-search,
 .site-nav a {
   min-height: 44px;
   font-size: 1rem;
@@ -315,11 +313,6 @@ pre code {
 .archive,
 .reading {
   padding-block: clamp(1.75rem, 6svh, 4.5rem) 4rem;
-}
-.archive-narrow,
-.reading,
-.post-nav-section {
-  max-width: var(--reading-width);
 }
 .section-title {
   margin: 0 0 1.75rem;
@@ -509,7 +502,6 @@ pre code {
 }
 
 .prose {
-  max-width: var(--prose-width);
   line-height: 1.75;
   overflow-wrap: anywhere;
 }
@@ -601,6 +593,7 @@ pre code {
 @media (max-width: 700px) {
   :root {
     --page-pad: clamp(1.125rem, 6vw, 2rem);
+    --rail-edge: max(var(--page-pad), env(safe-area-inset-right));
     --edge: clamp(1.25rem, 4svh, 2rem);
     --rail-gap: clamp(0.75rem, 3.5vw, 1.5rem);
     scroll-padding-bottom: calc(var(--edge) + 4rem);
@@ -609,10 +602,10 @@ pre code {
     column-gap: var(--rail-gap);
   }
   .site-header {
-    min-height: 25rem;
     padding-left: var(--rail-gap);
   }
-  .masthead {
+  .masthead,
+  .rail-tools {
     gap: 0;
   }
   .brand {
@@ -631,13 +624,12 @@ pre code {
     position: sticky;
     bottom: var(--edge);
     gap: 0.5rem;
-    padding-left: 3rem;
   }
   .site-footer::before {
     content: '';
     position: absolute;
     z-index: -1;
-    inset: -1.75rem calc(-1 * var(--page-pad)) calc(-1 * var(--edge));
+    inset: -1.75rem 0 calc(-1 * var(--edge)) calc(-1 * var(--page-pad));
     background: linear-gradient(transparent, var(--color-base) 1.75rem);
     pointer-events: none;
   }
@@ -649,5 +641,36 @@ pre code {
   }
   .reading .prose {
     font-size: clamp(0.9rem, 4.55vw, 1.125rem);
+  }
+}
+
+/* On short landscape screens, keep the sky controls reachable beside the links. */
+@media (orientation: landscape) and (max-height: 535px) and (max-width: 960px) {
+  :root {
+    --edge: clamp(0.5rem, (100svh - 300px) / 2, 1.25rem);
+    --rail-edge: max(1.25rem, env(safe-area-inset-right));
+  }
+  .site-header {
+    position: sticky;
+    display: grid;
+    grid-template: auto 1fr / auto 44px;
+    gap: 0 0.5rem;
+    justify-items: center;
+    anchor-name: --landscape-rail;
+  }
+  .masthead {
+    display: contents;
+  }
+  .brand {
+    font-size: 1rem;
+  }
+  .site-nav {
+    grid-area: 2 / 1;
+    gap: 0;
+  }
+  .rail-tools {
+    grid-area: 2 / 2;
+    align-self: end;
+    gap: 0;
   }
 }

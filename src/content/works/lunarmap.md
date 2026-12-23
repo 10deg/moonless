@@ -1,10 +1,10 @@
 ---
-title: LunarMap_sta
+title: LunarMap Static
 description: 静态月面地图
 thumbnail: ./lunarmap.svg
 repo: https://github.com/10deg/LunarMap_sta
 link: https://10deg.github.io/LunarMap_sta/
-parents: [tsukikage]
+parents: [lunarmap-tsukikage]
 order: 3
 publishDate: 2026-12-15
 ---

@@ -2,7 +2,6 @@
 import { getCollection } from 'astro:content';
 import WorkCover from '../../components/WorkCover.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { withBase } from '../../lib/url';
 import { t } from '../../i18n';
 import { arrange, compareWorks } from '../../lib/workflow';
 
@@ -13,6 +12,7 @@ const names = new Map(works.map(({ id, data }) => [id, data.title]));
 const nodes = works.map((entry) => ({
   id: entry.id,
   entry,
+  relation: entry.data.relation,
   parents: [...new Set(entry.data.parents)].filter((id) => !drafts.has(id)),
   peers: [...new Set(entry.data.peers)].filter((id) => !drafts.has(id)),
   isPage: false,
@@ -21,10 +21,28 @@ const nodes = works.map((entry) => ({
 // A published site is linked directly at the end of a branch.
 for (const entry of works) {
   if (entry.data.link && entry.data.linkLabel) {
-    nodes.push({ id: `${entry.id}:page`, entry, parents: [entry.id], peers: [], isPage: true });
+    nodes.push({
+      id: `${entry.id}:page`,
+      entry,
+      relation: 'derived',
+      parents: [entry.id],
+      peers: [],
+      isPage: true,
+    });
   }
 }
 const rows = arrange(nodes);
+// Continue a single chain directly below its side of a fork.
+const sides = new Map<string, 'left' | 'right'>();
+for (const row of rows) {
+  if (row.length === 2) {
+    sides.set(row[0].id, 'left');
+    sides.set(row[1].id, 'right');
+  } else if (row.length === 1 && row[0].parents.length === 1) {
+    const side = sides.get(row[0].parents[0]);
+    if (side) sides.set(row[0].id, side);
+  }
+}
 ---
 
 <BaseLayout title={t('works.title')}>
@@ -46,7 +64,7 @@ const rows = arrange(nodes);
               <circle cx="3" cy="3" r="2.2" fill="currentColor" stroke="none"></circle>
             </marker>
             <marker
-              id="child-arrow"
+              id="derived-arrow"
               viewBox="0 0 10 10"
               refX="8"
               refY="5"
@@ -55,53 +73,41 @@ const rows = arrange(nodes);
               markerUnits="userSpaceOnUse"
               orient="auto"
             >
-              <polyline points="2,1 8,5 2,9" stroke-linecap="round" stroke-linejoin="round"
-              ></polyline>
+              <polyline points="2,1 8,5 2,9" stroke-linejoin="round"></polyline>
             </marker>
           </defs>
           <g></g>
         </svg>
         {
           rows.map((row) => (
-            <div class="level">
-              {row.map(({ id, entry, parents, peers, isPage }) => (
+            <div class="level" data-side={row.length === 1 ? sides.get(row[0].id) : undefined}>
+              {row.map(({ id, entry, parents, peers, relation, isPage }) => (
                 <article
                   data-project={id}
+                  data-relation={parents.length ? relation : undefined}
                   data-parents={JSON.stringify(parents)}
                   data-peers={JSON.stringify(peers)}
                 >
-                  {!isPage && (
-                    <a
-                      class="preview"
-                      href={withBase(`/works/${id}/`)}
-                      aria-label={entry.data.title}
-                    >
-                      <WorkCover entry={entry} />
-                    </a>
-                  )}
-                  <h2>
-                    {isPage || entry.data.repo ? (
-                      <a
-                        href={isPage ? entry.data.link : entry.data.repo}
-                        class:list={{ published: isPage }}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={
-                          isPage
-                            ? `${entry.data.title} · ${entry.data.linkLabel}`
-                            : `${entry.data.title} · GitHub`
-                        }
-                        title={isPage ? entry.data.link : entry.data.repo}
-                      >
-                        {isPage ? entry.data.linkLabel : entry.data.title}
-                      </a>
-                    ) : (
-                      <a href={withBase(`/works/${id}/`)}>{entry.data.title}</a>
+                  <a
+                    href={isPage ? entry.data.link : entry.data.repo}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${entry.data.title} · ${isPage ? entry.data.linkLabel : 'GitHub'}`}
+                    title={isPage ? entry.data.link : entry.data.repo}
+                  >
+                    {!isPage && (
+                      <div class="preview">
+                        <WorkCover entry={entry} />
+                      </div>
                     )}
-                  </h2>
+                    <h2 class:list={{ published: isPage }}>
+                      {isPage ? entry.data.linkLabel : entry.data.title}
+                    </h2>
+                  </a>
                   {parents.length > 0 && (
                     <span class="visually-hidden">
-                      {t('works.parents')} {parents.map((parent) => names.get(parent)).join(' / ')}
+                      {t(relation === 'branch' ? 'works.branch' : 'works.parents')}{' '}
+                      {parents.map((parent) => names.get(parent)).join(' / ')}
                     </span>
                   )}
                   {peers.length > 0 && (
@@ -159,7 +165,7 @@ const rows = arrange(nodes);
       const bounds = flow.getBoundingClientRect();
       const positions = new Map<string, Anchor>();
       const peerLinks = new Set<string>();
-      const edges: [string, string, 'child' | 'peer'][] = [];
+      const edges: [string, string, 'branch' | 'derived' | 'peer'][] = [];
       let previous = -1;
       let row = 0;
       for (const card of flow.querySelectorAll<HTMLElement>('[data-project]')) {
@@ -181,7 +187,8 @@ const rows = arrange(nodes);
           bottom: box.bottom - bounds.top,
           row,
         });
-        for (const parent of JSON.parse(card.dataset.parents!)) edges.push([parent, id, 'child']);
+        const relation = card.dataset.relation === 'branch' ? 'branch' : 'derived';
+        for (const parent of JSON.parse(card.dataset.parents!)) edges.push([parent, id, relation]);
         for (const peer of JSON.parse(card.dataset.peers!)) {
           const key = JSON.stringify([id, peer].sort());
           if (!peerLinks.has(key)) edges.push([id, peer, 'peer']);
@@ -195,8 +202,11 @@ const rows = arrange(nodes);
         if (!start || !end) continue;
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         path.setAttribute('d', connector(start, end, bounds.width));
-        if (relation === 'peer') path.setAttribute('marker-start', 'url(#port)');
-        path.setAttribute('marker-end', relation === 'peer' ? 'url(#port)' : 'url(#child-arrow)');
+        path.setAttribute('marker-start', 'url(#port)');
+        path.setAttribute(
+          'marker-end',
+          relation === 'derived' ? 'url(#derived-arrow)' : 'url(#port)',
+        );
         path.dataset.from = from;
         path.dataset.to = to;
         paths.append(path);
@@ -209,22 +219,23 @@ const rows = arrange(nodes);
 
 <style>
   .works {
-    max-width: 50rem;
     margin-block: auto;
-    padding-block: 1rem 1.5rem;
   }
   work-flow {
     display: block;
     container-type: inline-size;
   }
   .flow {
-    --space: clamp(2.5rem, 5.5svh, 4.5rem);
+    --space: clamp(2rem, 4.4svh, 3.5rem);
+    --column-gap: 6cqw;
+    --cover-width: min(27cqw, clamp(6rem, 27svh - 5.75rem, 12.25rem));
     position: relative;
     display: grid;
     gap: var(--space);
     padding-inline: 0.75rem;
   }
   .wires {
+    stroke-linecap: round;
     pointer-events: none;
     overflow: visible;
     position: absolute;
@@ -245,28 +256,36 @@ const rows = arrange(nodes);
     display: flex;
     justify-content: center;
     flex-wrap: wrap;
-    gap: var(--space) 6cqw;
+    gap: var(--space) var(--column-gap);
   }
   article {
-    width: min(37cqw, 15.5rem);
+    width: min(37cqw, 12.25rem);
     text-align: center;
     overflow-wrap: anywhere;
   }
-  article:only-child {
-    width: min(27cqw, 12.25rem);
+  .level[data-side='left'] article {
+    transform: translateX(calc(-50% - var(--column-gap) / 2));
+  }
+  .level[data-side='right'] article {
+    transform: translateX(calc(50% + var(--column-gap) / 2));
   }
   .level:has(article:nth-child(3)) article {
     width: min(27cqw, 12.25rem);
   }
-  .preview {
+  article a {
     display: block;
+  }
+  .preview {
+    width: var(--cover-width);
+    margin-inline: auto;
     aspect-ratio: 1.8;
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.5rem;
+  }
+  article:has(.published) {
+    color: var(--color-muted);
   }
   .published {
-    display: inline-block;
     font: 0.875rem/1.6 var(--font-body);
-    color: var(--color-muted);
     padding-block: 0.5rem;
     letter-spacing: 0.04em;
   }
@@ -283,32 +302,19 @@ const rows = arrange(nodes);
   @container (max-width: 32rem) {
     .flow {
       --cover-width: 28cqw;
+      --column-gap: 4cqw;
       padding-inline: min(3cqw, 0.5rem);
-    }
-    .level {
-      column-gap: 4cqw;
     }
     article {
       width: 44cqw;
     }
-    article:only-child {
-      width: max(8.5rem, 42cqw);
-    }
     .level:has(article:nth-child(3)) article {
       width: var(--cover-width);
-    }
-    /* Keep covers aligned with the three-column row while giving captions room. */
-    .flow:has(article:nth-child(3)) .preview {
-      width: var(--cover-width);
-      margin-inline: auto;
     }
     .flow:has(article:nth-child(3)) h2 {
       margin-inline: -1.5cqw;
       font-size: clamp(0.75rem, 4.2cqw, 1rem);
       letter-spacing: 0;
-    }
-    .preview {
-      margin-bottom: 0.5rem;
     }
     h2 {
       font-size: 1rem;

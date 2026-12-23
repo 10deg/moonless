@@ -8,7 +8,7 @@ const bundlePath = withBase('/pagefind/');
 
 <BaseLayout title={t('search.title')}>
   <link slot="head" rel="stylesheet" href={`${bundlePath}pagefind-ui.css`} />
-  <section class="section archive archive-narrow" aria-labelledby="search-title">
+  <section class="section archive" aria-labelledby="search-title">
     <h1 id="search-title" class="visually-hidden">{t('search.title')}</h1>
     <div id="search" data-bundle-path={bundlePath}>
       <p class="search-status" role="status" hidden>{t('search.fallback')}</p>

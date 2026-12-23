@@ -7,8 +7,9 @@ https://github.com/10deg/PlanetPhase (web/map/favicon.svg)
 MoonPalette icon © 2026 MoonPalette contributors
 https://github.com/10deg/MoonPalette (moonpalette/web/logo.svg)
 
-LunarMap Lite icon © 2026 10deg
-https://github.com/10deg/LunarMap_sta/blob/lite/Lite/src/web/lite.png
+LunarMap icons © 2026 10deg
+Tsukikage LunarMap-Logos, 2026-12-23
+LunarMap-Tsukikage.svg, LunarMap-Static.svg, LunarMap-Pages-Lite.svg
 
 LunarMap Static map tiles © 2026 10deg
 https://github.com/10deg/LunarMap_sta/tree/gh-pages/tiles/sldem/4

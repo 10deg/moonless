@@ -10,7 +10,12 @@ tints. Stellar brightness is compressed for display.
 
 Constellation lines © Stellarium team, Modern sky culture, version 25.4.
 https://github.com/Stellarium/stellarium/tree/v25.4/skycultures/modern
-Moonless converted the lines to pairs of star indices and omitted segments
-with endpoints fainter than magnitude 6.50. The original and adapted line
+Moonless converted the lines to pairs of star indices with a constellation ID
+and omitted segments with endpoints fainter than magnitude 6.50.
+The original and adapted line
 data (src/data/constellations.bin) are licensed under CC BY-SA 4.0.
 https://creativecommons.org/licenses/by-sa/4.0/
+
+Constellation region lookup uses N. G. Roman (1987), Identification of a
+Constellation from a Position, PASP 99, 695. VizieR VI/42, data.dat (B1875).
+https://vizier.cfa.harvard.edu/ftp/cats/VI/42/

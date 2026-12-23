@@ -7,10 +7,20 @@ const project = (id, ...parents) => ({ id, parents });
 test('peer links keep projects on one level without moving branches', () => {
   const center = { ...project('tsukikage'), peers: ['planetphase', 'moonpalette'] };
   const root = [project('planetphase'), center, project('moonpalette')];
-  const child = project('lunarmap', 'tsukikage');
-  assert.deepEqual(arrange([...root, child]), [root, [child]]);
+  const light = project('tsukikage-light', 'tsukikage');
+  const map = project('lunarmap-tsukikage', 'tsukikage');
+  const lunarMap = project('lunarmap', map.id);
+  const lite = project('lunarmap-lite', lunarMap.id);
+  const page = project('lunarmap-lite:page', lite.id);
+  assert.deepEqual(arrange([...root, light, map, lunarMap, lite, page]), [
+    root,
+    [light, map],
+    [lunarMap],
+    [lite],
+    [page],
+  ]);
   assert.throws(() => arrange([center]), /Unknown peer "planetphase"/);
-  assert.throws(() => arrange([...root, { ...child, peers: ['tsukikage'] }]), /same level/);
+  assert.throws(() => arrange([...root, { ...map, peers: ['tsukikage'] }]), /same level/);
 });
 
 test('peer connectors meet the sides of the covers in either direction', () => {
@@ -46,8 +56,16 @@ test('invalid connections report the offending work and missing or circular refe
 test('connectors follow the measured card edges and use the margin across intervening rows', () => {
   const start = { x: 50, top: 0, bottom: 100, row: 1 };
   const end = { x: 180, top: 205, bottom: 310, row: 2 };
-  assert.match(connector(start, end, 320), /^M50,108 C[^V]+ 180,197$/);
+  assert.equal(connector(start, { ...end, x: 50 }, 320), 'M50,105 V200');
+  assert.equal(
+    connector(start, end, 320),
+    'M50,105 V145.5 a7,7 0 0 0 7,7 H173 a7,7 0 0 1 7,7 V200',
+  );
+  assert.equal(
+    connector({ ...start, x: 250 }, end, 320),
+    'M250,105 V145.5 a7,7 0 0 1 -7,7 H187 a7,7 0 0 0 -7,7 V200',
+  );
   const far = { ...end, top: 399, row: 3 };
-  assert.match(connector(start, far, 320), / 3,144\s+V355 .* 180,391$/);
-  assert.match(connector({ ...start, x: 250 }, far, 320), / 317,144\s+V355/);
+  assert.match(connector(start, far, 320), /H10 a7,7 0 0 0 -7,7 V375 .* V394$/);
+  assert.match(connector({ ...start, x: 250 }, far, 320), /H310 a7,7 0 0 1 7,7 V375/);
 });

@@ -22,8 +22,8 @@ const websiteSchema = {
 <BaseLayout description={SITE.description}>
   <StructuredData slot="head" schema={websiteSchema} />
   <p class="motto" lang="zh-CN">
-    <span class="stars">星是晴夜的灯</span>
-    <span class="rain">灯是雨夜的星</span>
+    <span class="stars">星星是晴夜里的灯</span>
+    <span class="rain">灯是雨夜里的星星</span>
   </p>
   {
     (title || byline || page.body?.trim()) && (
@@ -47,11 +47,17 @@ const websiteSchema = {
 
 <style>
   .motto {
+    /* Center on the viewport, including the space occupied by the rail. */
+    align-self: flex-start;
+    position: relative;
+    left: calc(50vw - var(--page-pad));
+    transform: translateX(-50%);
     margin: 0;
     padding-top: 0.25rem;
+    text-align: center;
     color: var(--color-muted);
-    font: 0.95rem/2 var(--font-display);
-    letter-spacing: 0.1em;
+    font: 1.0625rem/2 var(--font-display);
+    letter-spacing: 0.16em;
     text-wrap: balance;
   }
   :global(html[data-theme='stars']) .rain,
@@ -76,12 +82,11 @@ const websiteSchema = {
   }
   .prose {
     font: 1.125rem/1.86 var(--font-display);
-    max-width: 36rem;
   }
   @media (max-width: 700px) {
     .motto {
-      font-size: 0.875rem;
-      letter-spacing: 0.07em;
+      font-size: 0.95rem;
+      letter-spacing: 0.12em;
     }
     .prose {
       font-size: clamp(0.9rem, 4.55vw, 1.125rem);

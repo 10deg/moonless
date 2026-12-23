@@ -6,4 +6,8 @@
 
 恒星数据取自欧洲空间局的 [Hipparcos 主星表](https://vizier.cfa.harvard.edu/ftp/cats/I/239/)（ESA，1997，SP-1200，I/239/hip_main），经斯特拉斯堡天文数据中心的 VizieR 服务获取。网站选取 Johnson V 星等不超过 6.5 的 8,874 颗恒星，使用 ICRS 坐标（历元 J1991.25），按 B−V 色指数分为三种色调，并压缩显示亮度。[星表说明](https://hipparcos-tools.cosmos.esa.int/pstex/sect2_01.pdf)
 
-星座连线 © Stellarium 团队，来自 [Stellarium 25.4 的现代星座数据](https://github.com/Stellarium/stellarium/tree/v25.4/skycultures/modern)。网站剔除了任一端暗于 6.5 等的线段，并将其余线段转换为恒星索引对。原始连线数据和[转换后的数据](src/data/constellations.bin)均采用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 许可。
+星座连线 © Stellarium 团队，来自 [Stellarium 25.4 的现代星座数据](https://github.com/Stellarium/stellarium/tree/v25.4/skycultures/modern)。网站剔除了任一端暗于 6.5 等的线段，并为其余线段保存两端的恒星索引及所属星座编号。原始连线数据和[转换后的数据](src/data/constellations.bin)均采用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 许可。
+
+悬停时显示的[星座名称](src/data/constellation-names.json)按星座缩写与连线匹配。拉丁文全名和缩写参照[国际天文学联合会星座表](https://www.iau.org/IAU/Astronomy-FAQs/Constellations.aspx)，中文名参照[中文星座表](https://icourse.club/uploads/files/882c002254b4a02ccc0e7dbc2c38417df297dab6.pdf#page=54)。
+
+鼠标悬停或在触屏上轻点时，网站将屏幕位置反投影到天球，转换到 B1875 坐标系，再按 [Roman（1987）的星座边界表 VI/42](https://vizier.cfa.harvard.edu/ftp/cats/VI/42/) 确定所属星座。[本地边界表](src/data/constellation-boundaries.dat)保留了原始数据的顺序。星座名称与边界共用一个开关，默认关闭。开启时的点虚线轮廓由同一份边界表生成。星等上限和连线开关不影响天区判定。

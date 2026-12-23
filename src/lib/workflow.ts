@@ -62,6 +62,15 @@ export interface Anchor {
   index: number;
 }
 
+// Turn from vertical to horizontal and back with two quarter circles.
+function bend(x: number, target: number, y: number, radius: number) {
+  const r = Math.min(radius, Math.abs(target - x) / 2);
+  if (r === 0) return '';
+  const dx = Math.sign(target - x) * r;
+  const sweep = dx > 0 ? 0 : 1;
+  return ` V${y - r} a${r},${r} 0 0 ${sweep} ${dx},${r} H${target - dx} a${r},${r} 0 0 ${1 - sweep} ${dx},${r}`;
+}
+
 // Coordinates are measured after wrapping. Route long connections in the
 // reserved outside margin, never across a thumbnail or a caption.
 export function connector(from: Anchor, to: Anchor, width: number): string {
@@ -77,13 +86,14 @@ export function connector(from: Anchor, to: Anchor, width: number): string {
     return `M${a.right + inset},${a.coverY} L${b.left - inset},${b.coverY}`;
   }
   const x = from.x;
-  const y = from.bottom + 8;
-  const end = to.top - 8;
-  const mid = (y + end) / 2;
+  const y = from.bottom + 5;
+  const end = to.top - 5;
+  const radius = Math.min(7, Math.max(0, (end - y) / 3));
+  const start = `M${x},${y}`;
   if (to.row === from.row + 1) {
-    return `M${x},${y} C${x},${mid + 9} ${to.x},${mid - 9} ${to.x},${end}`;
+    if (Math.abs(x - to.x) < 0.5) return `${start} V${end}`;
+    return `${start}${bend(x, to.x, (y + end) / 2, radius)} V${end}`;
   }
   const side = x + to.x < width ? 3 : width - 3;
-  return `M${x},${y} C${x},${y + 30} ${side},${y} ${side},${y + 36}
-    V${end - 36} C${side},${end} ${to.x},${end - 30} ${to.x},${end}`;
+  return `${start}${bend(x, side, y + 12, radius)}${bend(side, to.x, end - 12, radius)} V${end}`;
 }

@@ -1,7 +1,24 @@
 import catalog from '../data/hipparcos.bin?url&inline';
 import connections from '../data/constellations.bin?url&inline';
-import { settings } from './sky-settings';
-import { frameStars, projectStars, randomDirection } from './stars';
+import names from '../data/constellation-names.json';
+import boundaryData from '../data/constellation-boundaries.dat?raw';
+import { createSkyPointer } from './sky-pointer';
+import { ranges, settings, starScale } from './sky-settings';
+import {
+  boundaryArcs,
+  boundaryView,
+  constellationAt,
+  projectOutline,
+  readBoundaries,
+} from './constellations';
+import {
+  type Edge,
+  frameStars,
+  hoverFade,
+  labelPosition,
+  projectStars,
+  randomDirection,
+} from './stars';
 
 // This module lives for one document, including Astro client navigations.
 // Inline the small catalogue so the first frame never waits on a data request.
@@ -11,7 +28,13 @@ function decode(url: string) {
 }
 const starData = decode(catalog);
 const lines = decode(connections);
-let sky = projectStars(starData, randomDirection());
+const boundaries = readBoundaries(boundaryData, names);
+const outlines = boundaryArcs(boundaries);
+function randomSky() {
+  const center = randomDirection();
+  return { view: boundaryView(center), stars: projectStars(starData, center) };
+}
+let sky = randomSky();
 
 // Generate optical profiles just once. All stars share the same spike orientation,
 // as they would through the same aperture. Sizes below are in CSS pixels.
@@ -37,25 +60,28 @@ function sprite(width: number, height: number, sample: (x: number, y: number) =>
   return image;
 }
 
-function starlight(tint: Tint, bright: boolean, spikes = true) {
+function starlight(tint: Tint, bright: boolean) {
   const size = bright ? 128 : 24;
   return sprite(size, size, (u, v) => {
-    const x = (u + 0.075 * v) / 2;
-    const y = (v - 0.075 * u) / 2;
-    const r2 = x * x + y * y;
-    const r = Math.sqrt(r2);
+    const r2 = (u * u + v * v) / 4;
     const core = (bright ? 2.4 : 1.35) * Math.exp(-r2 / (bright ? 1.36 : 0.93));
     const halo = bright
       ? 0.33 / (1 + r2 * 0.26) + 0.042 * Math.exp(-r2 / 98)
       : 0.17 * Math.exp(-r2 / 6);
-    if (!bright) return [tint[0] * (core + halo), tint[1] * (core + halo), tint[2] * (core + halo)];
+    const channel = (colour: number) => (bright ? core : colour * core) + colour * halo;
+    return [channel(tint[0]), channel(tint[1]), channel(tint[2])];
+  });
+}
 
-    // Narrow diffraction arms with fading side lobes. Slight wavelength offsets
-    // give the outer fringes a trace of colour while the core saturates white.
-    const distance = Math.min(Math.abs(x), Math.abs(y));
-    const arm = spikes ? Math.exp(-((distance / (0.41 + r * 0.007)) ** 2)) / (1 + (r / 5) ** 2) : 0;
+// Stretch only the long axis of each diffraction spike, leaving the star's
+// core, halo and spike thickness independent of the length control.
+const spikeAngle = Math.atan(0.075);
+function spikeStrip(tint: Tint) {
+  return sprite(128, 12, (u, v) => {
+    const r = Math.abs(u) / 2;
+    const arm = Math.exp(-((v / 2 / (0.41 + r * 0.007)) ** 2)) / (1 + (r / 5) ** 2);
     const channel = (colour: number, frequency: number) =>
-      core + colour * (halo + arm * (0.67 + 0.16 * Math.cos(frequency * r)));
+      colour * arm * (0.67 + 0.16 * Math.cos(frequency * r));
     return [channel(tint[0], 1.44), channel(tint[1], 1.69), channel(tint[2], 1.92)];
   });
 }
@@ -77,7 +103,7 @@ function streak(warm: boolean, softness: number) {
 const random = (min: number, max: number) => min + Math.random() * (max - min);
 const wrap = (n: number, size: number) => ((n % size) + size) % size;
 
-export function createSky(canvas: HTMLCanvasElement) {
+export function createSky(canvas: HTMLCanvasElement, labels: HTMLElement) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const colours: Tint[] = [
@@ -88,7 +114,7 @@ export function createSky(canvas: HTMLCanvasElement) {
   const stars = colours.map((tint) => ({
     faint: starlight(tint, false),
     bright: starlight(tint, true),
-    round: starlight(tint, true, false),
+    strip: spikeStrip(tint),
   }));
   const trails = [2.1, 1.65, 3.2].map((blur) => [streak(false, blur), streak(true, blur)]);
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -98,25 +124,85 @@ export function createSky(canvas: HTMLCanvasElement) {
   let time = 0;
   let last = 0;
   let frame = 0;
+  const pointer = createSkyPointer(regionAt, highlight, (event) => {
+    if (
+      document.hidden ||
+      document.documentElement.dataset.theme === 'rain' ||
+      (!settings.lines && !settings.labels)
+    )
+      return false;
+    if (
+      event.target instanceof Element &&
+      event.target.closest(
+        'a, button, input, select, textarea, label, summary, video, audio, [contenteditable], [popover], [role="button"]',
+      )
+    )
+      return false;
+    // A tap outside the open settings should only dismiss it.
+    return (
+      event.pointerType !== 'touch' ||
+      !document.getElementById('sky-options')?.getClientRects().length
+    );
+  });
+  const nameTemplate = labels.querySelector('template')!.content.firstElementChild!;
+  const highlights = new Map<
+    number,
+    { phase: number; light: number; annotation?: ReturnType<typeof showAnnotation> }
+  >();
+
+  function clearHighlight() {
+    pointer.reset();
+    for (const { annotation } of highlights.values()) annotation?.label.remove();
+    highlights.clear();
+  }
+
+  // A departing figure keeps its own name and position while the next one fades in.
+  function updateHighlights(dt: number) {
+    let fading = false;
+    for (const [id, state] of highlights) {
+      const active = id === pointer.selected;
+      if (active && state.phase === 1) continue;
+      const { phase, light } = hoverFade(state.phase, active, dt);
+      if (!active && phase === 0) {
+        state.annotation?.label.remove();
+        highlights.delete(id);
+        continue;
+      }
+      state.phase = phase;
+      state.light = light;
+      if (state.annotation) state.annotation.label.style.opacity = String(light);
+      if (phase < 1) fading = true;
+    }
+    return fading;
+  }
 
   function makeStars() {
-    const { visible, segments } = frameStars(
-      sky,
+    clearHighlight();
+    const { visible, segments, focal } = frameStars(
+      sky.stars,
       width,
       height,
       settings.magnitude,
       settings.lines ? lines : undefined,
+      // Allow for both size sliders without reprojecting on every input event.
+      ranges.spikeLength.max / 100,
+      starScale({ magnitude: settings.magnitude, starSize: ranges.starSize.max }),
     );
-    const path = new Path2D();
-    for (const [a, b] of segments) {
+    const paths = new Map<number, Path2D>();
+    for (const { a, b, constellation } of segments) {
+      let path = paths.get(constellation);
+      if (!path) {
+        path = new Path2D();
+        paths.set(constellation, path);
+      }
       path.moveTo(a.x, a.y);
       path.lineTo(b.x, b.y);
     }
     const points = visible.map((star) => ({
       ...star,
-      image: stars[star.tint][star.bright ? (settings.spikes ? 'bright' : 'round') : 'faint'],
+      image: stars[star.tint][star.bright ? 'bright' : 'faint'],
     }));
-    return { points, path };
+    return { points, segments, paths, focal };
   }
 
   function makeDrop() {
@@ -146,20 +232,65 @@ export function createSky(canvas: HTMLCanvasElement) {
   }
 
   function drawStars(context: CanvasRenderingContext2D) {
-    if (settings.lines) {
-      context.strokeStyle = 'rgba(166, 200, 255, 0.28)';
+    if (settings.labels && highlights.size) {
+      context.save();
       context.lineWidth = 0.85;
-      context.stroke(field.path);
+      context.lineCap = 'round';
+      context.setLineDash([0.35, 4.65]);
+      context.strokeStyle = 'rgba(166, 200, 255, 0.36)';
+      for (const { light, annotation } of highlights.values()) {
+        if (!annotation) continue;
+        context.globalAlpha = light;
+        context.stroke(annotation.outline);
+      }
+      // A fading neighbour may briefly cross the new text. Only the dotted
+      // outlines have been drawn at this point, so stars and figures stay intact.
+      for (const { annotation } of highlights.values()) {
+        if (!annotation) continue;
+        const { x, y, width, height } = annotation.box;
+        context.clearRect(x - 5, y - 5, width + 10, height + 10);
+      }
+      context.restore();
     }
+    if (settings.lines) {
+      context.strokeStyle = 'rgba(166, 200, 255, 0.15)';
+      context.lineWidth = 0.85;
+      for (const [id, path] of field.paths) {
+        const light = highlights.get(id)?.light;
+        if (!light) {
+          context.stroke(path);
+          continue;
+        }
+        context.save();
+        context.strokeStyle = `rgba(166, 200, 255, ${0.15 + 0.05 * light})`;
+        context.shadowColor = `rgba(166, 200, 255, ${0.35 * light})`;
+        context.shadowBlur = 4 * dpr;
+        context.stroke(path);
+        context.restore();
+      }
+    }
+    const scale = starScale(settings);
     context.globalCompositeOperation = 'lighter';
     for (const star of field.points) {
       const phase = time * star.frequency + star.phase;
       const shimmer = settings.twinkle
-        ? 0.86 + 0.08 * Math.sin(phase) + 0.045 * Math.sin(phase * 3.73 + star.phase)
+        ? 0.86 + 0.11 * Math.sin(phase) + 0.06 * Math.sin(phase * 3.73 + star.phase)
         : 0.86;
       context.globalAlpha = star.brightness * shimmer;
-      const side = star.size;
+      const side = star.size * scale;
       context.drawImage(star.image, star.x - side / 2, star.y - side / 2, side, side);
+      if (star.bright && settings.spikeLength > 0) {
+        const strip = stars[star.tint].strip;
+        const length = star.size * (settings.spikeLength / 100);
+        const thickness = star.size * (strip.height / strip.width);
+        context.save();
+        context.translate(star.x, star.y);
+        context.rotate(spikeAngle);
+        context.drawImage(strip, -length / 2, -thickness / 2, length, thickness);
+        context.rotate(Math.PI / 2);
+        context.drawImage(strip, -length / 2, -thickness / 2, length, thickness);
+        context.restore();
+      }
     }
     context.globalCompositeOperation = 'source-over';
   }
@@ -209,7 +340,12 @@ export function createSky(canvas: HTMLCanvasElement) {
     if (dt >= (raining ? 0.015 : 0.032)) {
       last = now;
       time += dt;
+      const fading = updateHighlights(dt);
       draw(dt);
+      if (!raining && !settings.twinkle && !fading) {
+        frame = 0;
+        return;
+      }
     }
     frame = requestAnimationFrame(tick);
   };
@@ -217,6 +353,7 @@ export function createSky(canvas: HTMLCanvasElement) {
   const sync = () => {
     cancelAnimationFrame(frame);
     frame = 0;
+    clearHighlight();
     canvas.toggleAttribute('data-constellations', settings.lines);
     if (document.hidden) return;
     draw(0);
@@ -230,7 +367,7 @@ export function createSky(canvas: HTMLCanvasElement) {
   };
 
   const shuffle = () => {
-    sky = projectStars(starData, randomDirection());
+    sky = randomSky();
     field = makeStars();
     draw(0);
   };
@@ -240,7 +377,7 @@ export function createSky(canvas: HTMLCanvasElement) {
     if (
       settings.magnitude !== previous.magnitude ||
       settings.lines !== previous.lines ||
-      settings.spikes !== previous.spikes
+      settings.labels !== previous.labels
     ) {
       field = makeStars();
     }
@@ -268,8 +405,80 @@ export function createSky(canvas: HTMLCanvasElement) {
     clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(resize, 140);
   };
+  function regionAt(x: number, y: number) {
+    return constellationAt(
+      boundaries,
+      sky.view,
+      (x - width / 2) / field.focal,
+      (y - height / 2) / field.focal,
+    );
+  }
+  function showAnnotation(id: number, x: number, y: number) {
+    const outline = new Path2D();
+    const edges: Edge[] = [];
+    for (const path of projectOutline(outlines.get(id)!, sky.view)) {
+      let previous;
+      for (const point of path) {
+        const next = {
+          x: width / 2 + point.x * field.focal,
+          y: height / 2 + point.y * field.focal,
+        };
+        if (previous) {
+          edges.push({ a: previous, b: next });
+          outline.lineTo(next.x, next.y);
+        } else outline.moveTo(next.x, next.y);
+        previous = next;
+      }
+    }
+    const label = nameTemplate.cloneNode(true) as HTMLElement;
+    label.querySelector('[lang="zh-CN"]')!.textContent = names[id].zh;
+    label.querySelector('[lang="la"]')!.textContent = names[id].latin;
+    label.style.opacity = '0';
+    labels.append(label);
+    const right = document.querySelector('.site-header')?.getBoundingClientRect().left ?? width;
+    const size = label.getBoundingClientRect();
+    const position = labelPosition(
+      field.segments,
+      x,
+      y,
+      size.width,
+      size.height,
+      right,
+      height,
+      (px, py) => regionAt(px, py) === id,
+      edges,
+    );
+    label.style.left = position.x + 'px';
+    label.style.top = position.y + 'px';
+    return { label, outline, box: { ...position, width: size.width, height: size.height } };
+  }
+  function highlight(id?: number, x = 0, y = 0) {
+    if (document.hidden) return;
+    if (id !== undefined && !highlights.has(id)) {
+      highlights.set(id, {
+        phase: 0,
+        light: 0,
+        annotation: settings.labels ? showAnnotation(id, x, y) : undefined,
+      });
+    }
+    if (motion.matches) {
+      updateHighlights(1);
+      draw(0);
+    } else if (!frame) {
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    }
+  }
+  // Observe native gestures without capturing pointers or blocking scrolling.
   const listeners = new AbortController();
-  const options = { signal: listeners.signal };
+  const options = { signal: listeners.signal, passive: true };
+  window.addEventListener('pointerdown', pointer.down, options);
+  window.addEventListener('pointermove', pointer.move, options);
+  window.addEventListener('pointerup', pointer.up, options);
+  window.addEventListener('pointercancel', pointer.clear, options);
+  window.addEventListener('scroll', pointer.scroll, options);
+  window.addEventListener('blur', pointer.clear, options);
+  document.documentElement.addEventListener('pointerleave', pointer.leave, options);
   window.addEventListener('resize', onResize, options);
   window.addEventListener('themechange', sync, options);
   window.addEventListener('skyshuffle', shuffle, options);
@@ -281,6 +490,7 @@ export function createSky(canvas: HTMLCanvasElement) {
     canvas,
     sync,
     dispose() {
+      clearHighlight();
       cancelAnimationFrame(frame);
       clearTimeout(resizeTimer);
       listeners.abort();

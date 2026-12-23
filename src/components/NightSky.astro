@@ -1,4 +1,12 @@
 <canvas id="night-sky" class="night-sky" aria-hidden="true" transition:persist="night-sky"></canvas>
+<div id="sky-label" transition:persist="sky-label" aria-hidden="true" data-pagefind-ignore>
+  <template>
+    <div class="sky-name">
+      <span lang="zh-CN"></span>
+      <span lang="la"></span>
+    </div>
+  </template>
+</div>
 
 <script>
   import { createSky } from '../lib/sky';
@@ -7,14 +15,41 @@
   let sky: ReturnType<typeof createSky>;
   function connect() {
     const canvas = document.getElementById('night-sky');
-    if (!(canvas instanceof HTMLCanvasElement)) return;
+    const label = document.getElementById('sky-label');
+    if (!(canvas instanceof HTMLCanvasElement) || !label) return;
     if (sky?.canvas === canvas) {
       sky.sync();
       return;
     }
     sky?.dispose();
-    sky = createSky(canvas);
+    sky = createSky(canvas, label);
   }
   document.addEventListener('astro:page-load', connect);
   connect();
 </script>
+
+<style>
+  #sky-label {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    user-select: none;
+  }
+  .sky-name {
+    position: absolute;
+    white-space: nowrap;
+    text-shadow:
+      0 1px 4px var(--color-base),
+      0 0 8px var(--color-base);
+    font: 0.875rem/1.45 var(--font-display);
+    color: #99abc5;
+    letter-spacing: 0.09em;
+  }
+  [lang='la'] {
+    display: block;
+    color: #8194b1;
+    font-style: italic;
+    letter-spacing: 0.035em;
+  }
+</style>

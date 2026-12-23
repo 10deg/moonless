@@ -105,6 +105,8 @@ const isActive = (href: string) => {
             </a>
           ))
         }
+      </nav>
+      <div class="rail-tools">
         <a
           class="nav-search"
           href={withBase('/search/')}
@@ -124,7 +126,8 @@ const isActive = (href: string) => {
             <path d="m16 16 5.3 5.3"></path>
           </svg>
         </a>
-      </nav>
+        <SkySettings />
+      </div>
     </header>
 
     <main>
@@ -132,7 +135,6 @@ const isActive = (href: string) => {
     </main>
 
     <footer class="site-footer">
-      <SkySettings />
       <slot name="dateline" />
       <slot name="social" />
     </footer>

@@ -33,7 +33,9 @@ export const en = {
   'sky.magnitude': 'Magnitude',
   'sky.unit': ' mag',
   'sky.lines': 'Constellation lines',
-  'sky.spikes': 'Star spikes',
+  'sky.labels': 'Show constellation names and boundaries',
+  'sky.spikeLength': 'Spike length',
+  'sky.starSize': 'Star size',
   'sky.twinkle': 'Twinkling',
   'sky.density': 'Rain density',
   'sky.speed': 'Fall speed',
@@ -83,10 +85,8 @@ export const en = {
   // Works
   'works.title': 'Works',
   'works.parents': 'From',
+  'works.branch': 'Branch of',
   'works.peers': 'Related projects',
-  'works.children': 'Subprojects',
-  'work.visit': 'Visit project',
-  'work.repository': 'View repository',
 
   'photos.empty': 'No photos yet.',
   'photos.unfiled': 'Uncategorized',
