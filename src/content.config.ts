@@ -25,7 +25,7 @@ const works = defineCollection({
       parents: z.array(z.string().trim().min(1)).default([]),
       relation: z.enum(['branch', 'derived']).default('derived'),
       peers: z.array(z.string().trim().min(1)).default([]),
-      link: z.url().optional(),
+      link: z.union([z.url(), z.string().regex(/^\/[\w-]+(?:\/[\w-]+)*\/$/)]).optional(),
       linkLabel: z.string().trim().min(1).optional(),
       repo: z.url(),
       thumbnail: z.union([image(), z.array(image()).length(4)]).optional(),

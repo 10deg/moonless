@@ -1,0 +1,479 @@
+/* The rail, popovers and sky share this palette only while the calendar is present. */
+:root:has(moon-calendar[light]) {
+  color-scheme: light;
+  --color-base: #f4f6fa;
+  --color-panel: #eff3f9db;
+  --color-panel-strong: #f9fbfffa;
+  --color-text: #162638;
+  --color-muted: #485e73;
+  --color-accent: #295a91;
+  --color-accent-hover: #103e74;
+  --color-accent-soft: #3368aa24;
+  --color-line: #36587832;
+  --color-line-strong: #36587865;
+  --color-soft: #40699912;
+  --color-surface: #e1eaf7a8;
+  --color-on-accent: white;
+  .night-sky {
+    filter: invert(1) hue-rotate(180deg);
+    opacity: 0.58;
+    mix-blend-mode: multiply;
+  }
+  .sky-name,
+  .sky-name [lang] {
+    color: var(--color-muted);
+  }
+}
+:root:has(moon-calendar[solid]) {
+  .night-sky,
+  #sky-label {
+    display: none;
+  }
+  .sky-switch,
+  sky-settings {
+    visibility: hidden;
+  }
+}
+:root:has(moon-calendar[solid]:not([light])) {
+  --color-base: #090e19;
+  --color-text: #f3f6fc;
+  --color-muted: #adbbd1;
+  --color-line: #acbdda30;
+  --color-line-strong: #acbdda60;
+  --color-soft: #7899cd1a;
+  --color-panel-strong: #0e1727;
+}
+moon-calendar {
+  display: block;
+  max-width: 80rem;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+  --shade: color-mix(in srgb, var(--color-base) 65%, transparent);
+  --moon: #ead9b7;
+  --disc: #11182a;
+  &[light] {
+    --moon: #7f5124;
+    --disc: #f5f6f9;
+  }
+  &:not([light]) .phase {
+    color: #eddfc1;
+  }
+  &[light] .phase {
+    color: #224269;
+  }
+  & h1,
+  & h2,
+  & h3,
+  & p {
+    font-weight: 400;
+    margin: 0;
+  }
+  & h1,
+  & h2 {
+    font-family: var(--font-display);
+    letter-spacing: 0.08em;
+  }
+  & h1 {
+    font-size: clamp(1.45rem, 3cqw, 2rem);
+    line-height: 1.3;
+  }
+  & h1 span {
+    font-size: 1.38em;
+    color: var(--color-accent);
+    letter-spacing: 0.03em;
+  }
+  & h2 {
+    font-size: 1.25rem;
+  }
+  & h3 {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  & p,
+  & small,
+  & summary {
+    color: var(--color-muted);
+    font-size: 0.81rem;
+    line-height: 1.75;
+  }
+  & header,
+  .tools,
+  .tools [role='group'],
+  .appearance,
+  .caption,
+  .times,
+  .number {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  & header p {
+    margin-top: 0.38rem;
+    letter-spacing: 0.02em;
+  }
+  & button,
+  & input,
+  & select {
+    color: var(--color-muted);
+    background: transparent;
+    border: 0;
+    min-width: 0;
+    padding: 0.48rem 0.12rem;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+  & button:hover,
+  & select:hover,
+  & summary:hover,
+  & a:hover {
+    color: var(--color-accent-hover);
+  }
+  & button[aria-pressed='true'] {
+    color: var(--color-text);
+  }
+  & button[aria-pressed='true']:not([data-date]) {
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-underline-offset: 0.52rem;
+  }
+  & button:focus-visible,
+  & input:focus-visible,
+  & select:focus-visible {
+    outline-offset: -1px;
+  }
+  .appearance {
+    gap: 1.1rem;
+    & button {
+      display: flex;
+      gap: 0.38rem;
+      align-items: center;
+      font-size: 0.82rem;
+    }
+    & button[aria-pressed='true'] svg {
+      color: var(--color-accent);
+    }
+    & button[aria-pressed='false'] .swatch {
+      display: none;
+    }
+  }
+  .tools {
+    border-block: var(--hairline);
+    padding: 0.7rem 0;
+    margin-top: 1.65rem;
+    gap: clamp(0.65rem, 1.7cqw, 1.55rem);
+    & [role='group'] {
+      gap: 1rem;
+      margin-right: auto;
+    }
+  }
+  & input,
+  & select {
+    border-bottom: var(--hairline);
+    border-radius: 0;
+    color: var(--color-text);
+    background: var(--shade);
+  }
+  & select {
+    max-width: 10rem;
+  }
+  & option {
+    color: var(--color-text);
+    background: var(--color-base);
+  }
+  & input {
+    cursor: text;
+    width: clamp(10rem, 20cqw, 16rem);
+    padding-inline: 0.5rem;
+  }
+  & input::placeholder {
+    color: var(--color-muted);
+  }
+  .months:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    margin-block: 0.6rem;
+  }
+  .spread {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(20rem, 1fr);
+    gap: clamp(1.5rem, 3.5cqw, 3.5rem);
+  }
+  .caption {
+    min-height: 3.2rem;
+    padding-block: 0.6rem;
+    border-bottom: var(--hairline);
+  }
+  .dates {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    background: var(--shade);
+    & > span {
+      font-size: 0.76rem;
+      color: var(--color-muted);
+      text-align: center;
+      padding: 0.6rem 0;
+      letter-spacing: 0.1em;
+    }
+    & button,
+    & i {
+      border-top: var(--hairline);
+      border-right: var(--hairline);
+    }
+    & :nth-child(7n) {
+      border-right: none;
+    }
+    & button {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      text-align: left;
+      gap: 0.14rem;
+      min-height: clamp(5.65rem, 10.6svh, 7.7rem);
+      padding: 0.42rem 0.55rem;
+      line-height: 1.35;
+    }
+    & button:hover {
+      background: var(--color-soft);
+    }
+    & button[aria-pressed='true'] {
+      background: var(--color-accent-soft);
+      box-shadow: inset 0 0 0 1px var(--color-accent);
+    }
+    & button:focus-visible {
+      outline: 2px solid var(--color-accent);
+    }
+    .number {
+      font: 1.24rem/1.2 var(--font-display);
+      color: var(--color-text);
+      gap: 0;
+      flex-wrap: nowrap;
+    }
+    .phase {
+      width: 1.18rem;
+      height: 1.18rem;
+      flex: none;
+      fill: currentColor;
+    }
+    .phase circle {
+      fill: var(--disc);
+      stroke: var(--color-muted);
+      stroke-width: 0.75;
+    }
+    .lunar,
+    .count,
+    .feature {
+      font-size: 0.72rem;
+    }
+    .feature {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      color: var(--moon);
+    }
+    .count {
+      margin-top: auto;
+      color: var(--color-accent);
+    }
+  }
+  .times {
+    padding: 0.75rem 0;
+    color: var(--color-muted);
+    font-size: 0.8rem;
+    gap: 0.35rem;
+  }
+  .entries {
+    max-height: 66svh;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--color-line-strong) transparent;
+    scrollbar-width: thin;
+  }
+  .forecast {
+    padding: 0.94rem 0.5rem 0.94rem 0;
+    border-top: var(--hairline);
+    overflow-wrap: anywhere;
+    background: var(--shade);
+    & small {
+      color: var(--color-accent);
+      font-size: 0.75rem;
+      margin-left: 0.25rem;
+      white-space: nowrap;
+    }
+    & time {
+      display: block;
+      color: var(--moon);
+      font: 0.83rem/1.75 var(--font-mono);
+      margin: 0.21rem 0;
+    }
+    & details p {
+      color: var(--color-text);
+      margin-top: 0.5rem;
+    }
+  }
+  & summary {
+    cursor: pointer;
+    width: fit-content;
+  }
+  .empty {
+    padding: 2rem 0;
+    border-top: var(--hairline);
+  }
+  .list {
+    margin-top: 1rem;
+  }
+  .list .forecast {
+    display: grid;
+    align-items: start;
+    grid-template-columns: 1fr 1.28fr 1.3fr;
+    gap: 0.35rem 1.1rem;
+    & time {
+      margin: 0;
+    }
+    & details {
+      grid-column: 2/-1;
+    }
+  }
+  .statistics {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    background: var(--shade);
+    & button {
+      display: grid;
+      align-content: start;
+      gap: 0.45rem;
+      min-height: 7.5rem;
+      text-align: left;
+      padding: 1rem 0.45rem;
+      border-bottom: var(--hairline);
+    }
+    & button:hover {
+      background: var(--color-soft);
+    }
+    & strong {
+      font: 1.8rem var(--font-display);
+      color: var(--moon);
+    }
+  }
+  .notes {
+    margin-top: 1.75rem;
+    padding-top: 0.92rem;
+    border-top: var(--hairline);
+    & p {
+      margin-top: 0.8rem;
+      max-width: 55rem;
+    }
+    & a {
+      color: var(--color-accent);
+      text-decoration: underline;
+      text-underline-offset: 0.25em;
+    }
+  }
+  @container (max-width:58rem) {
+    .spread {
+      grid-template-columns: 1fr;
+    }
+    .agenda {
+      scroll-margin-top: 1rem;
+    }
+    .agenda .entries {
+      max-height: none;
+    }
+    .tools [role='group'] {
+      width: 100%;
+      justify-content: flex-start;
+    }
+    .tools input {
+      flex: 1;
+    }
+    .list .forecast {
+      display: block;
+    }
+    .statistics {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .dates button {
+      min-height: 5.3rem;
+    }
+  }
+  @container (max-width:36rem) {
+    .months:not([hidden]) {
+      grid-template-columns: repeat(6, 1fr);
+    }
+    .tools {
+      margin-top: 1rem;
+    }
+    .tools [role='group'] {
+      justify-content: space-between;
+    }
+    .tools select {
+      max-width: none;
+      flex: 1 1 43%;
+    }
+    .tools input {
+      flex: 1 1 72%;
+    }
+    .dates button {
+      padding: 0.32rem 0.2rem;
+      min-height: 4.5rem;
+    }
+    .dates .lunar {
+      display: none;
+    }
+    .dates .number {
+      font-size: 1rem;
+    }
+    .dates .phase {
+      width: 0.9rem;
+      height: 0.9rem;
+    }
+    .dates .feature,
+    .dates .count {
+      font-size: 0.65rem;
+    }
+    .caption {
+      gap: 0.28rem;
+    }
+    .caption small {
+      font-size: 0.72rem;
+    }
+    .statistics {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .times {
+      font-size: 0.73rem;
+    }
+    .appearance {
+      gap: 1.2rem;
+    }
+    & header {
+      gap: 0.35rem;
+    }
+    & header p {
+      font-size: 0.75rem;
+    }
+  }
+  @container (max-width:21rem) {
+    .dates .number {
+      flex-direction: column;
+      gap: 0.14rem;
+    }
+    .dates .feature {
+      display: none;
+    }
+    .dates button {
+      min-height: 3.8rem;
+      text-align: center;
+    }
+    .dates > span {
+      font-size: 0.65rem;
+    }
+    .months button,
+    .tools button,
+    .tools input,
+    .tools select {
+      font-size: 0.78rem;
+    }
+  }
+}

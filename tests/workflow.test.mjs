@@ -9,13 +9,14 @@ test('peer links keep projects on one level without moving branches', () => {
   const root = [project('planetphase'), center, project('moonpalette')];
   const light = project('tsukikage-light', 'tsukikage');
   const map = project('lunarmap-tsukikage', 'tsukikage');
+  const calendar = project('tsukikage-light:page', light.id);
   const lunarMap = project('lunarmap', map.id);
   const lite = project('lunarmap-lite', lunarMap.id);
   const page = project('lunarmap-lite:page', lite.id);
-  assert.deepEqual(arrange([...root, light, map, lunarMap, lite, page]), [
+  assert.deepEqual(arrange([...root, light, calendar, map, lunarMap, lite, page]), [
     root,
     [light, map],
-    [lunarMap],
+    [calendar, lunarMap],
     [lite],
     [page],
   ]);

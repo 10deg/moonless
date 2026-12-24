@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import WorkCover from '../../components/WorkCover.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { withBase } from '../../lib/url';
 import { t } from '../../i18n';
 import { arrange, compareWorks } from '../../lib/workflow';
 
@@ -9,28 +10,33 @@ const allWorks = await getCollection('works');
 const drafts = new Set(allWorks.filter(({ data }) => data.draft).map(({ id }) => id));
 const works = allWorks.filter(({ data }) => !data.draft).sort(compareWorks);
 const names = new Map(works.map(({ id, data }) => [id, data.title]));
-const nodes = works.map((entry) => ({
-  id: entry.id,
-  entry,
-  relation: entry.data.relation,
-  parents: [...new Set(entry.data.parents)].filter((id) => !drafts.has(id)),
-  peers: [...new Set(entry.data.peers)].filter((id) => !drafts.has(id)),
-  isPage: false,
-}));
-
-// A published site is linked directly at the end of a branch.
-for (const entry of works) {
-  if (entry.data.link && entry.data.linkLabel) {
-    nodes.push({
+// Insert a published link immediately after its parent. The next level
+// then keeps the same left-to-right order as the branches above it.
+const nodes = works.flatMap((entry) => {
+  const project = {
+    id: entry.id,
+    entry,
+    relation: entry.data.relation,
+    parents: [...new Set(entry.data.parents)].filter((id) => !drafts.has(id)),
+    peers: [...new Set(entry.data.peers)].filter((id) => !drafts.has(id)),
+    href: entry.data.repo,
+    isPage: false,
+  };
+  const { link, linkLabel } = entry.data;
+  if (!link || !linkLabel) return [project];
+  return [
+    project,
+    {
       id: `${entry.id}:page`,
       entry,
-      relation: 'derived',
+      relation: 'derived' as const,
       parents: [entry.id],
       peers: [],
+      href: link.startsWith('/') ? withBase(link) : link,
       isPage: true,
-    });
-  }
-}
+    },
+  ];
+});
 const rows = arrange(nodes);
 // Continue a single chain directly below its side of a fork.
 const sides = new Map<string, 'left' | 'right'>();
@@ -81,7 +87,7 @@ for (const row of rows) {
         {
           rows.map((row) => (
             <div class="level" data-side={row.length === 1 ? sides.get(row[0].id) : undefined}>
-              {row.map(({ id, entry, parents, peers, relation, isPage }) => (
+              {row.map(({ id, entry, parents, peers, relation, isPage, href }) => (
                 <article
                   data-project={id}
                   data-relation={parents.length ? relation : undefined}
@@ -89,11 +95,11 @@ for (const row of rows) {
                   data-peers={JSON.stringify(peers)}
                 >
                   <a
-                    href={isPage ? entry.data.link : entry.data.repo}
+                    href={href}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`${entry.data.title} · ${isPage ? entry.data.linkLabel : 'GitHub'}`}
-                    title={isPage ? entry.data.link : entry.data.repo}
+                    title={href}
                   >
                     {!isPage && (
                       <div class="preview">

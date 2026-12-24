@@ -1,0 +1,129 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import forecast from '../../data/moon-2027.json';
+import '../../styles/moon-calendar.css';
+const title = '2027 月亮天象日历';
+const categories = [
+  '四相',
+  '月面大小',
+  '最高 / 最低月',
+  '月食',
+  '行星合月',
+  '月掩行星',
+  '极低照明率',
+  '极端天平动',
+  'Cheshire Moon',
+  '月面光影',
+];
+---
+
+<BaseLayout
+  title={title}
+  description="北纬 30°、东经 120° 的月亮天象预报，按北京时间列出月相、月食、行星合月和月面光影等事件。"
+>
+  <moon-calendar class="section">
+    <header>
+      <div>
+        <h1><span>2027</span> 月亮天象日历</h1>
+        <p>30° N　120° E　·　0 m　·　北京时间 UTC+8</p>
+      </div>
+      <div class="appearance">
+        <button type="button" data-tone aria-pressed="false" title="切换深色与亮色">
+          <svg
+            viewBox="0 0 24 24"
+            width="17"
+            height="17"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9"></circle><path
+              d="M12 3a9 9 0 0 1 0 18Z"
+              fill="currentColor"></path>
+          </svg>亮色
+        </button>
+        <button type="button" data-flat aria-pressed="false" title="切换天空与纯色背景">
+          <svg
+            viewBox="0 0 24 24"
+            width="17"
+            height="17"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            aria-hidden="true"
+          >
+            <rect x="3.5" y="3.5" width="17" height="17" rx="3"></rect>
+            <rect class="swatch" x="7" y="7" width="10" height="10" rx="1" fill="currentColor"
+            ></rect>
+          </svg>纯色
+        </button>
+      </div>
+    </header>
+    <div class="tools">
+      <div role="group" aria-label="视图">
+        <button data-view="month">月历</button>
+        <button data-view="year">全年清单</button>
+        <button data-view="overview">年度概览</button>
+      </div>
+      <select aria-label="项目" name="category">
+        <option value="">全部项目</option>
+        {categories.map((c) => <option>{c}</option>)}
+      </select>
+      <select aria-label="口径" name="origin">
+        <option value="">地心 + 站心</option>
+        <option>地心</option><option>站心</option>
+      </select>
+      <input type="search" aria-label="搜索全年事件、地貌或日期" placeholder="事件、地貌或日期" />
+      <button data-reset>重置</button>
+    </div>
+    <nav class="months" aria-label="月份">
+      {
+        Array.from({ length: 12 }, (_, i) => (
+          <button data-month={String(i + 1).padStart(2, '0')}>{i + 1} 月</button>
+        ))
+      }
+    </nav>
+    <div class="results" data-pagefind-ignore></div>
+    <noscript>请启用 JavaScript 查看月历。</noscript>
+    <details class="notes">
+      <summary>计算口径与数据来源</summary>
+      <p>
+        按北京时间列出每天的事件，不作可见性判断。跨日窗口在所涉日期延续，全年清单只计一次。瞬时事件只列发生时刻。月相图和当日照明率取正午地心值。升落采用本站月缘与折射设置，事件详情中的站心高度不含折射。
+      </p>
+      <p>
+        四相采用地心时刻。各相视直径按地心距和站心距分别排名。超级月亮和最小月亮分别指距离 ≤ 363,000
+        km 和 ≥ 405,000 km 的满月。全年视直径极值涵盖所有时刻。最高及最低月取各相前后 12
+        小时内的最高采样高度，分别列前五，间隔 30 分钟。地心高度按地心视线和本站天顶方向计算。
+      </p>
+      <p>
+        行星合月取两天体中心角距最小的时刻，圆面接触归入月掩行星。极低照明率取朔日前后晨昏窗口，太阳高度
+        −8° 至 0°，月球高度 ≥ 2°，照明率 0.05% 至 25%，每 5 分钟采样。Cheshire Moon 以月心高度
+        0.125° 为准。
+      </p>
+      <p>
+        天平动目标取中心在月缘内、太阳入射角 60° 至 89° 时月缘余量最大的年度窗口，每 30
+        分钟采样。月面光影包含 72 项，Lunar X/V 与 L 的重叠时段另列。
+      </p>
+      <p>
+        2 月和 8 月的月食采用项目地影模型。7 月的极浅半影月食据 <a
+          href="https://eclipse.gsfc.nasa.gov/LEcat5/LE2001-2100.html">NASA GSFC 目录 09711</a
+        > 补录，按目录 ΔT 换算食甚，并据总时长对称估算起止，取整至分钟。
+      </p>
+      <p>
+        Tsukikage 1.8.3 · DE440s · MOON_ME · ITRF93。<a
+          href="https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/">JPL NAIF 地球定向数据</a
+        >使用 2026 年 12 月 22 日版，至北京时间 2027 年 3 月 20 日 08:00，之后采用 2026 年 8
+        月版长期预测。时间显示到秒，实际精度受模型与采样间隔限制。
+      </p>
+    </details>
+    <script
+      type="application/json"
+      is:inline
+      set:html={JSON.stringify(forecast).replaceAll('<', '\\u003c')}
+    />
+  </moon-calendar>
+</BaseLayout>
+<script>
+  import '../../lib/moon-calendar';
+</script>

@@ -2,6 +2,12 @@
 
 个人网站项目。
 
+## Moon Calendar 2027
+
+[2027 月亮天象日历](https://10deg.github.io/moonless/works/moon-2027/) 从 Works 页的 LunarLight 分支进入。日历按北京时间列出北纬 30°、东经 120°、海拔 0 米的月亮天象，支持地心和站心筛选。亮色与纯色背景设置仅在日历页生效。
+
+[预报数据](src/data/moon-2027.json)随 Astro 构建嵌入页面，无需运行 Tsukikage 服务。计算口径、地球定向数据的预测范围和月食补录来源见日历底部。
+
 ## 星图数据来源
 
 恒星数据取自欧洲空间局的 [Hipparcos 主星表](https://vizier.cfa.harvard.edu/ftp/cats/I/239/)（ESA，1997，SP-1200，I/239/hip_main），经斯特拉斯堡天文数据中心的 VizieR 服务获取。网站选取 Johnson V 星等不超过 6.5 的 8,874 颗恒星，使用 ICRS 坐标（历元 J1991.25），按 B−V 色指数分为三种色调，并压缩显示亮度。[星表说明](https://hipparcos-tools.cosmos.esa.int/pstex/sect2_01.pdf)

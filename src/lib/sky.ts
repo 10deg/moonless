@@ -134,8 +134,10 @@ export function createSky(
   let time = 0;
   let last = 0;
   let frame = 0;
+  let suspended = false;
   const pointer = createSkyPointer(regionAt, highlight, (event) => {
     if (
+      suspended ||
       document.hidden ||
       document.documentElement.dataset.theme === 'rain' ||
       (!settings.lines && !settings.labels)
@@ -403,6 +405,12 @@ export function createSky(
     cancelAnimationFrame(frame);
     frame = 0;
     clearHighlight();
+    // A page can opt out of the persistent sky while using a solid backdrop.
+    suspended = !canvas.getClientRects().length;
+    if (suspended) {
+      resetGalaxy();
+      return;
+    }
     canvas.toggleAttribute('data-constellations', settings.lines);
     syncGalaxy();
     if (document.hidden) return;
