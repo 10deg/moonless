@@ -4,7 +4,7 @@ import forecast from '../../data/moon-2027.json';
 import '../../styles/moon-calendar.css';
 const title = '2027 月亮天象日历';
 const categories = [
-  '四相',
+  '相位',
   '月面大小',
   '最高 / 最低月',
   '月食',
@@ -13,13 +13,14 @@ const categories = [
   '极低照明率',
   '极端天平动',
   'Cheshire Moon',
-  '月面光影',
+  'Clair-Obscur Events',
 ];
 ---
 
 <BaseLayout
+  independentSky
   title={title}
-  description="北纬 30°、东经 120° 的月亮天象预报，按北京时间列出月相、月食、行星合月和月面光影等事件。"
+  description="北纬 30°、东经 120° 的月亮天象预报，按北京时间列出月相、月食、行星合月和 Clair-Obscur Events 等事件。"
 >
   <moon-calendar class="section">
     <header>
@@ -92,7 +93,7 @@ const categories = [
         按北京时间列出每天的事件，不作可见性判断。跨日窗口在所涉日期延续，全年清单只计一次。瞬时事件只列发生时刻。月相图和当日照明率取正午地心值。升落采用本站月缘与折射设置，事件详情中的站心高度不含折射。
       </p>
       <p>
-        四相采用地心时刻。各相视直径按地心距和站心距分别排名。超级月亮和最小月亮分别指距离 ≤ 363,000
+        相位采用地心时刻。各相视直径按地心距和站心距分别排名。超级月亮和最小月亮分别指距离 ≤ 363,000
         km 和 ≥ 405,000 km 的满月。全年视直径极值涵盖所有时刻。最高及最低月取各相前后 12
         小时内的最高采样高度，分别列前五，间隔 30 分钟。地心高度按地心视线和本站天顶方向计算。
       </p>
@@ -103,7 +104,7 @@ const categories = [
       </p>
       <p>
         天平动目标取中心在月缘内、太阳入射角 60° 至 89° 时月缘余量最大的年度窗口，每 30
-        分钟采样。月面光影包含 72 项，Lunar X/V 与 L 的重叠时段另列。
+        分钟采样。Clair-Obscur Events 包含 72 项，Lunar X/V 与 L 的重叠时段另列。
       </p>
       <p>
         2 月和 8 月的月食采用项目地影模型。7 月的极浅半影月食据 <a

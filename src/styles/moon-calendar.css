@@ -176,7 +176,7 @@ moon-calendar {
     background: var(--shade);
   }
   & select {
-    max-width: 10rem;
+    max-width: 15rem;
   }
   & option {
     color: var(--color-text);
@@ -289,6 +289,16 @@ moon-calendar {
     overscroll-behavior: contain;
     scrollbar-color: var(--color-line-strong) transparent;
     scrollbar-width: thin;
+  }
+  .forecast a {
+    text-decoration: underline;
+    text-decoration-color: var(--color-line-strong);
+    text-underline-offset: 0.22em;
+    &:hover,
+    &:focus-visible {
+      color: var(--color-accent);
+      text-decoration-color: currentColor;
+    }
   }
   .forecast {
     padding: 0.94rem 0.5rem 0.94rem 0;
@@ -409,7 +419,7 @@ moon-calendar {
     }
     .tools select {
       max-width: none;
-      flex: 1 1 43%;
+      flex: 1 1 auto;
     }
     .tools input {
       flex: 1 1 72%;

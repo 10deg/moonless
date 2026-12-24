@@ -4,7 +4,9 @@
 
 ## Moon Calendar 2027
 
-[2027 月亮天象日历](https://10deg.github.io/moonless/works/moon-2027/) 从 Works 页的 LunarLight 分支进入。日历按北京时间列出北纬 30°、东经 120°、海拔 0 米的月亮天象，支持地心和站心筛选。亮色与纯色背景设置仅在日历页生效。
+[2027 月亮天象日历](https://10deg.github.io/moonless/works/moon-2027/) 从 Works 页的 LunarLight 分支进入。日历按北京时间列出北纬 30°、东经 120°、海拔 0 米的月亮天象，支持地心和站心筛选。日历默认显示晴夜，背景独立于网站其他页面，可切换亮色与纯色背景。
+
+点击 Clair-Obscur Events 事件标题，可在 [LunarMap](https://10deg.github.io/LunarMap_sta/) 查看光影指示点。Lunar X/V/L 可分别定位。点击地貌名称可高亮名录目标，月背的天平动目标自动使用月背正射投影。
 
 [预报数据](src/data/moon-2027.json)随 Astro 构建嵌入页面，无需运行 Tsukikage 服务。计算口径、地球定向数据的预测范围和月食补录来源见日历底部。
 

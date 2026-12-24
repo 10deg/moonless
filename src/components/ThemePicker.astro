@@ -62,8 +62,11 @@ import { t } from '../i18n';
     }
   }
 
+  const independent = () => document.documentElement.hasAttribute('data-independent-sky');
+  let localTheme: Theme = 'stars';
+
   function render() {
-    const theme = override ?? weather?.theme ?? 'stars';
+    const theme = independent() ? localTheme : (override ?? weather?.theme ?? 'stars');
     const root = document.documentElement;
     if (root.dataset.theme !== theme) {
       root.dataset.theme = theme;
@@ -74,13 +77,14 @@ import { t } from '../i18n';
       ?.setAttribute('content', getComputedStyle(root).getPropertyValue('--color-base').trim());
     const button = document.querySelector<HTMLButtonElement>('[data-background]');
     if (!button) return;
-    const hint = !override && weather && !retryAt ? ' · ' + button.dataset.auto : '';
+    const hint =
+      !independent() && !override && weather && !retryAt ? ' · ' + button.dataset.auto : '';
     button.setAttribute('aria-label', button.dataset[theme] + hint);
   }
 
   async function refresh() {
     window.clearTimeout(timer);
-    if (document.hidden || override || pending) return;
+    if (independent() || document.hidden || override || pending) return;
     const now = Date.now();
     if (weather && !usableWeather(weather, now)) {
       weather = undefined;
@@ -117,6 +121,11 @@ import { t } from '../i18n';
   document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
     if (!event.target.closest('[data-background]')) return;
+    if (independent()) {
+      localTheme = localTheme === 'stars' ? 'rain' : 'stars';
+      render();
+      return;
+    }
     pending?.abort();
     pending = undefined;
     retryAt = 0;
@@ -127,7 +136,11 @@ import { t } from '../i18n';
     render();
     void refresh();
   });
-  document.addEventListener('astro:after-swap', render);
+  document.addEventListener('astro:after-swap', () => {
+    localTheme = 'stars';
+    render();
+    void refresh();
+  });
   document.addEventListener('visibilitychange', refresh);
   window.addEventListener('online', () => {
     retryAt = 0;

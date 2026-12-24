@@ -19,6 +19,7 @@ interface Props {
   description?: string;
   ogType?: 'website' | 'article';
   image?: string;
+  independentSky?: boolean;
 }
 
 const siteName = SITE.title;
@@ -40,7 +41,12 @@ const isActive = (href: string) => {
 ---
 
 <!doctype html>
-<html lang={locale} data-theme="stars" transition:animate="none">
+<html
+  data-independent-sky={Astro.props.independentSky || undefined}
+  lang={locale}
+  data-theme="stars"
+  transition:animate="none"
+>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
@@ -77,7 +83,11 @@ const isActive = (href: string) => {
       try {
         const last = JSON.parse(localStorage.getItem(weatherKey) || 'null');
         const age = Date.now() - last?.checkedAt;
-        const rain = last?.theme === 'rain' && age >= 0 && age < maxAge;
+        const rain =
+          !document.documentElement.hasAttribute('data-independent-sky') &&
+          last?.theme === 'rain' &&
+          age >= 0 &&
+          age < maxAge;
         document.documentElement.dataset.theme = rain ? 'rain' : 'stars';
       } catch {
         // Storage is optional. The picker can run in memory.

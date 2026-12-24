@@ -1,3 +1,5 @@
+import { eventPoints, locations } from './lunar-places';
+
 type Day = {
   lunar: string;
   illum: number;
@@ -39,7 +41,7 @@ const escapeText = (s: string) =>
   s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 const priority = [
   '月食',
-  '四相',
+  '相位',
   '月掩行星',
   '月面大小',
   '行星合月',
@@ -60,6 +62,34 @@ function eventTitle(r: Forecast) {
 }
 
 function eventRow(r: Forecast, wide = false) {
+  const places = locations(r.title, r.cat);
+  function link(place: (typeof places)[number], label: string) {
+    const hint = escapeText('LunarMap · ' + place.name + ' · ' + place.zh).replaceAll(
+      '"',
+      '&quot;',
+    );
+    return `<a href="${place.url}" target="_blank" rel="noopener noreferrer" title="${hint}">${escapeText(label)}</a>`;
+  }
+  let heading = escapeText(eventTitle(r));
+  let info = escapeText(r.info);
+  if (places.length) {
+    const first = places[0];
+    const names = places.map((p) => link(p, p.name)).join(' · ');
+    if (r.cat === '极端天平动') {
+      heading = '天平动目标 · ' + link(first, r.title);
+      info = link(first, r.key) + escapeText(r.info.slice(r.key.length));
+    } else {
+      heading = eventPoints(r.title)
+        .map((point, i) => link(point, i ? point.name.slice(6) : point.name))
+        .join('/');
+      const prefix = r.info.startsWith('余经度')
+        ? escapeText(r.info.split(' · ')[0])
+        : r.title === 'Lunar X/V/L'
+          ? escapeText(r.info)
+          : '';
+      info = (prefix ? prefix + ' · ' : '') + names;
+    }
+  }
   const single = r.s === r.e,
     same = date(r.s) === date(r.e);
   const start = r.s.slice(wide || !same ? 5 : 11);
@@ -67,9 +97,9 @@ function eventRow(r: Forecast, wide = false) {
   const time = single ? '' : '代表时刻 ' + r.t.slice(same ? 11 : 5) + '　';
   const tag = r.ref === '共同' ? '' : escapeText(r.ref);
   return `<article class="forecast">
-  <h3>${escapeText(eventTitle(r))} <small>${tag}</small></h3>
+  <h3>${heading} <small>${tag}</small></h3>
   <time datetime="${r.s.replace(' ', 'T')}+08:00">${start}${end}</time>
-  <p>${escapeText(r.info)}</p>
+  <p>${info}</p>
   <details><summary>${time}月高 ${r.alt}°</summary>
   <p>地心 / 站心　${r.gd} / ${r.sd} km<br>视直径　${r.ga}′ / ${r.sa}′<br>照明率　${r.gi}% / ${r.si}%<br>本站月球方位 ${r.az}°　太阳高度 ${r.sun}°<br>${escapeText(r.src)}</p>
   </details></article>`;
@@ -162,7 +192,17 @@ function setup(root: HTMLElement) {
         (!category.value || r.cat === category.value) &&
         (!origin.value || r.ref === origin.value || r.ref === '共同') &&
         (!search ||
-          [eventTitle(r), r.info, r.key, r.cat, r.ref, r.s, r.e, r.t]
+          [
+            eventTitle(r),
+            r.info,
+            r.key,
+            r.cat,
+            r.ref,
+            r.s,
+            r.e,
+            r.t,
+            ...locations(r.title, r.cat).flatMap((p) => [p.name, p.zh]),
+          ]
             .join(' ')
             .toLowerCase()
             .includes(search)),
@@ -195,7 +235,7 @@ function setup(root: HTMLElement) {
       const unique = (cat: string) =>
         new Set(rows.filter((r) => r.cat === cat).map((r) => r.key)).size;
       output.innerHTML = `<section class="list"><div class="caption"><h2>年度概览</h2><small>${rows.length} 条</small></div>
-    <div class="statistics">${stats}</div><div class="times">月面光影 ${unique('月面光影')} / ${data.menu.length} 项　·　极端天平动 ${unique('极端天平动')} / ${data.targets.length} 个目标</div>
+    <div class="statistics">${stats}</div><div class="times">Clair-Obscur Events ${unique('Clair-Obscur Events')} / ${data.menu.length} 项　·　极端天平动 ${unique('极端天平动')} / ${data.targets.length} 个目标</div>
     <div class="caption"><h2>月食与月面大小</h2></div>${focus.map((r) => eventRow(r, true)).join('') || empty}</section>`;
       return;
     }
