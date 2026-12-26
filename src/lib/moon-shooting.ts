@@ -1,6 +1,5 @@
 import landmarkTiers from '../data/lunar-landmarks.json' with { type: 'json' };
 import type { Forecast } from './moon-calendar';
-import { clairObscur } from './moon-labels.ts';
 import { clockTime, planNight, rad, type Catalogue, type Night, type Shot } from './lunar-night.ts';
 import { locations, shotPoints } from './lunar-places.ts';
 import { nightGraphic } from './night-graphic.ts';
@@ -120,8 +119,6 @@ export function setupShooting(root: HTMLElement, events: Forecast[]) {
   const status = get('[data-night-status]');
   const empty = get('[data-night-empty]');
   const chart = get('.night-graphic');
-  const focus = get('.night-focus');
-  const tabBar = get('.night-tabs');
   const groups = Array.from(tabs, (tab) => {
     const kind = tab.dataset.kind as Shot['kind'];
     const panel = get('#shots-' + kind);
@@ -129,6 +126,8 @@ export function setupShooting(root: HTMLElement, events: Forecast[]) {
       kind,
       tab,
       panel,
+      note: get(`[data-note="${kind}"]`),
+      scroll: panel.querySelector<HTMLElement>('.night-scroll')!,
       list: panel.querySelector<HTMLElement>('.night-list')!,
       more: panel.querySelector<HTMLButtonElement>('.more-shots')!,
       rows: [] as Shot[],
@@ -140,6 +139,7 @@ export function setupShooting(root: HTMLElement, events: Forecast[]) {
   let day = '';
   let night: Night, catalogue: Catalogue;
   let shots: Shot[] = [];
+  let lastPicked: Shot | undefined;
 
   function time(i: number) {
     return clockTime(night.first + i * catalogue.step);
@@ -188,22 +188,12 @@ export function setupShooting(root: HTMLElement, events: Forecast[]) {
       <div class="shot-info" id="${id}" hidden></div></article>`;
   }
 
-  // Closing a row above the tap can move the next one behind the sticky chart.
-  // Scroll only far enough to keep the newly opened details in view.
+  // The same native scroller contains each list on phones and on desktop.
   function reveal(row: HTMLElement) {
-    if (!tabBar.offsetHeight) {
-      row.scrollIntoView({ block: 'nearest' });
-      return;
-    }
-    const top = focus.offsetHeight || tabBar.offsetHeight;
-    const bounds = row.getBoundingClientRect();
-    const over = bounds.bottom - document.documentElement.clientHeight + 8;
-    const shift = Math.min(bounds.top - top, Math.max(0, over));
-    if (shift) window.scrollBy(0, shift);
+    row.scrollIntoView({ block: 'nearest' });
   }
 
-  // Keep the open details clear of the sticky header after rotation. If the
-  // reader has already scrolled away, leave their new position alone.
+  // Keep visible details in view after rotation unless the reader scrolled away.
   const orientation = matchMedia('(orientation: portrait)');
   let reading: HTMLElement | null = null;
   const visibility = new IntersectionObserver((entries) => {
@@ -232,6 +222,7 @@ export function setupShooting(root: HTMLElement, events: Forecast[]) {
     for (const item of groups) {
       item.tab.setAttribute('aria-pressed', String(item === group));
       item.panel.toggleAttribute('data-current', item === group);
+      item.note.toggleAttribute('data-current', item === group);
     }
     const button = group.list.querySelector<HTMLButtonElement>(`[data-shot="${index}"]`);
     const expand = toggle && button?.getAttribute('aria-expanded') !== 'true';
@@ -253,19 +244,23 @@ export function setupShooting(root: HTMLElement, events: Forecast[]) {
         visibility.observe(row);
       }
     }
+    // Keep enough space for each tab's first target and the last row the
+    // reader tapped. Their titles and measurements can wrap at different widths.
+    if (toggle) lastPicked = shot;
+    const alternatives = new Set<Shot | undefined>(groups.map((item) => item.rows[0]));
+    if (lastPicked) alternatives.add(lastPicked);
+    alternatives.delete(shot);
     chart.innerHTML = nightGraphic(
       night,
       catalogue,
       +altitude.value,
       shot ? escapeText(label(shot)) : '',
       shot,
+      Array.from(alternatives, (other) => ({
+        name: other ? escapeText(label(other)) : '',
+        shot: other,
+      })),
     );
-    get('.night-note').textContent =
-      {
-        relief: '推荐时刻兼顾月球在观测站上空的高度角和太阳在地貌中心上空的高度角。',
-        limb: '对同一地貌，优先推荐它离月缘最远的时刻。地貌中心须在月缘以内，太阳入射角为 60°–89°，月球照明率不超过 98%。',
-        light: `${clairObscur} 的推荐时刻是拍摄时段内最接近预报时刻的一次采样。展开可查看地图位置、相关地貌和原始预报。`,
-      }[group.kind] + '　每 5 分钟计算一次，未考虑天气和视宁度。';
   }
 
   function append(group: Group) {
@@ -279,6 +274,7 @@ export function setupShooting(root: HTMLElement, events: Forecast[]) {
   }
 
   function filter() {
+    lastPicked = undefined;
     const search = query.value.trim().toLowerCase();
     const matched = search
       ? shots.filter((shot) => searchText(shot).toLowerCase().includes(search))
@@ -307,7 +303,7 @@ export function setupShooting(root: HTMLElement, events: Forecast[]) {
       group.shown = 0;
       for (const el of [tab, panel])
         el.querySelector('[data-count]')!.textContent = String(rows.length);
-      panel.querySelector('.night-scroll')!.scrollTop = 0;
+      group.scroll.scrollTop = 0;
       if (!rows.length) {
         const reason = search ? '没有匹配的目标。' : '当晚没有适合拍摄的时段。';
         list.innerHTML = matched.length ? `<p class="empty">${reason}</p>` : '';
@@ -362,9 +358,8 @@ export function setupShooting(root: HTMLElement, events: Forecast[]) {
     group.tab.onclick = () => {
       if (active === group) return;
       select(group);
-      // Switching categories from deep in one list starts the next at its first row.
-      const delta = group.panel.getBoundingClientRect().top - tabBar.getBoundingClientRect().bottom;
-      if (delta < 0) window.scrollBy(0, delta);
+      // Start the new list at its first target without moving the page.
+      group.scroll.scrollTop = 0;
     };
     group.more.onclick = () => append(group);
     group.list.onclick = (event) => {

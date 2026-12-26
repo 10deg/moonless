@@ -32,17 +32,6 @@ moon-calendar {
   .night-focus {
     display: contents;
   }
-  /* On a tall screen keep the locator and categories together as the list scrolls. */
-  @media (min-height: 40rem) {
-    .night-focus {
-      display: block;
-      position: sticky;
-      top: env(safe-area-inset-top, 0px);
-      z-index: 1;
-      align-self: start;
-      background: var(--color-base);
-    }
-  }
   .night-nav {
     gap: 0.4rem;
     & input {
@@ -112,6 +101,7 @@ moon-calendar {
     }
   }
   .selected-shot {
+    grid-area: 1 / 2;
     display: grid;
     gap: 0.16rem;
     overflow-wrap: anywhere;
@@ -223,7 +213,30 @@ moon-calendar {
   [data-dark] span {
     display: inline-block;
   }
+  /* Stack the panels in one grid cell. Even an empty category keeps the
+     same footprint as the longest list, without stretching the whole page. */
+  .night-groups,
+  .night-notes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-anchor: none;
+  }
+  .night-group,
+  .night-note {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
   .night-group:not([data-current]),
+  .night-note:not([data-current]),
+  .selected-shot[aria-hidden] {
+    visibility: hidden;
+  }
+  .night-scroll {
+    max-height: clamp(15rem, 52svh, 35rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
   .night-group h3 {
     display: none;
   }
@@ -232,12 +245,6 @@ moon-calendar {
     gap: var(--column-gap);
     padding-block: 0.2rem;
     border-bottom: var(--section-rule);
-    @media (height < 40rem) {
-      position: sticky;
-      top: env(safe-area-inset-top, 0px);
-      background: var(--color-base);
-      z-index: 1;
-    }
     & button {
       position: relative;
       display: flex;
@@ -402,17 +409,15 @@ moon-calendar {
       .night-focus {
         display: block;
         grid-row: 1;
-        position: static;
-        background: none;
-        z-index: auto;
       }
       .night-tabs,
+      .selected-shot[aria-hidden],
+      .night-note:not([data-current]),
       .night-group .shot-labels {
         display: none;
       }
       .night-groups {
         --column-gap: clamp(0.9rem, 2cqw, 2rem);
-        display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: var(--column-gap);
         border-top: var(--section-rule);
@@ -428,8 +433,11 @@ moon-calendar {
           pointer-events: none;
         }
       }
+      .night-group {
+        grid-area: auto;
+      }
       .night-group:not([data-current]) {
-        display: block;
+        visibility: visible;
       }
       .night-group h3 {
         display: flex;
@@ -439,10 +447,7 @@ moon-calendar {
       }
       .night-scroll {
         max-height: clamp(20rem, 52svh, 35rem);
-        overflow-y: auto;
         scrollbar-gutter: stable;
-        scrollbar-width: thin;
-        scrollbar-color: var(--color-line-strong) transparent;
       }
       .night-list .empty {
         padding: 1.2rem 0.55rem;

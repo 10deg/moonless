@@ -238,6 +238,26 @@ test('the locator stays clickable without an arrow and the graph labels the alti
   assert.doesNotMatch(chart, /↗|月高/);
 });
 
+test('tab labels reserve space for long names and empty lists without duplicating the active map or curve', () => {
+  const day = '2027-01-17';
+  const shots = plan(day);
+  const target = shots.find((s) => s.feature?.name === 'Clavius');
+  const effect = shots.find((s) => s.event?.title === "Lenham's interrupted western shadow");
+  const chart = nightGraphic(nights[day], catalogue, 15, '克拉维斯', target, [
+    { name: effect.event.title, shot: effect },
+    { name: '' },
+  ]);
+  assert.match(chart, /aria-label="在 LunarMap 中查看 Clavius"/);
+  for (const cls of ['locator-link', 'lunar-locator', 'curve', 'best-dot']) {
+    assert.equal(chart.split(`class="${cls}"`).length - 1, 1, cls);
+  }
+  const labels = Array.from(
+    chart.matchAll(/class="selected-shot" aria-hidden="true">\s*<span>([^<]+)<\/span>/g),
+    (m) => m[1],
+  );
+  assert.deepEqual(labels, [effect.event.title, '夜间月相']);
+});
+
 test('the lunar disc links to the selected landform, follows the far limb and works on empty nights', () => {
   const day = '2027-01-18';
   const gassendi = plan(day).find((s) => s.feature?.name === 'Gassendi');

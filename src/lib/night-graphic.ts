@@ -120,22 +120,32 @@ function altitudeCurve(night: Night, step: number, minimum: number, shot?: Shot)
   </div>`;
 }
 
+type Readout = { name: string; shot?: Shot };
+
 export function nightGraphic(
   night: Night,
   catalogue: Catalogue,
   minimum: number,
   name: string,
   shot?: Shot,
+  alternatives: Readout[] = [],
 ) {
-  const i = shot?.best ?? Math.floor(night.sky.length / 2);
-  const sample = night.sky[i];
-  const time = clockTime(night.first + i * catalogue.step);
-  return `${locator(catalogue, sample, shot)}
-  <div class="selected-shot">
-    <span>${shot ? name : '夜间月相'}</span>
-    <strong>${time}</strong>
-    <small>${shot ? '最佳拍摄时刻' : '夜间中点'}　高度角 ${sample[0].toFixed(1)}°</small>
-    <small>照明率 ${sample[4].toFixed(1)}%　视直径 ${((21600 / Math.PI) * Math.atan(catalogue.radius / sample[3])).toFixed(1)}′</small>
-  </div>
+  const middle = Math.floor(night.sky.length / 2);
+  // Only the small text blocks share a grid cell. The map and curve are
+  // rendered once, for the active target.
+  function readout({ name, shot }: Readout, index: number) {
+    const i = shot?.best ?? middle;
+    const sample = night.sky[i];
+    const time = clockTime(night.first + i * catalogue.step);
+    const diameter = (21600 / Math.PI) * Math.atan(catalogue.radius / sample[3]);
+    return `<div class="selected-shot"${index ? ' aria-hidden="true"' : ''}>
+      <span>${shot ? name : '夜间月相'}</span>
+      <strong>${time}</strong>
+      <small>${shot ? '最佳拍摄时刻' : '夜间中点'}　高度角 ${sample[0].toFixed(1)}°</small>
+      <small>照明率 ${sample[4].toFixed(1)}%　视直径 ${diameter.toFixed(1)}′</small>
+    </div>`;
+  }
+  return `${locator(catalogue, night.sky[shot?.best ?? middle], shot)}
+  ${[{ name, shot }, ...alternatives].map(readout).join('')}
   ${altitudeCurve(night, catalogue.step, minimum, shot)}`;
 }

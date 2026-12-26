@@ -6,9 +6,21 @@ interface Props {
 }
 const { year } = Astro.props;
 const groups = [
-  { kind: 'relief', name: '阴影带' },
-  { kind: 'limb', name: '天平动目标' },
-  { kind: 'light', name: clairObscur },
+  {
+    kind: 'relief',
+    name: '阴影带',
+    note: '推荐时刻兼顾月球在观测站上空的高度角和太阳在地貌中心上空的高度角。',
+  },
+  {
+    kind: 'limb',
+    name: '天平动目标',
+    note: '对同一地貌，优先推荐它离月缘最远的时刻。地貌中心须在月缘以内，太阳入射角为 60°–89°，月球照明率不超过 98%。',
+  },
+  {
+    kind: 'light',
+    name: clairObscur,
+    note: `${clairObscur} 的推荐时刻是拍摄时段内最接近预报时刻的一次采样。展开可查看地图位置、相关地貌和原始预报。`,
+  },
 ];
 ---
 
@@ -87,6 +99,14 @@ const groups = [
       }
     </div>
     <p class="empty" data-night-empty role="status" hidden></p>
-    <p class="night-note"></p>
+    <div class="night-notes">
+      {
+        groups.map(({ kind, note }) => (
+          <p class="night-note" data-note={kind}>
+            {note}　每 5 分钟计算一次，未考虑天气和视宁度。
+          </p>
+        ))
+      }
+    </div>
   </div>
 </section>
