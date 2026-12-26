@@ -13,32 +13,28 @@ interface Props {
 const { posts, tags, currentTag } = Astro.props;
 ---
 
-{
-  (currentTag || tags.length > 0) && (
-    <nav class="archive-tags quiet-links" aria-label={t('blog.tagsNavLabel')}>
-      {currentTag && <a href={withBase('/blog/')}>{t('tag.allPosts')}</a>}
-      {tags.map((tag) => (
-        <a href={withBase(`/blog/tags/${tag}/`)}>{tag}</a>
-      ))}
-    </nav>
-  )
-}
+{(currentTag || tags.length > 0) && (
+  <nav class="archive-tags quiet-links" aria-label={t('blog.tagsNavLabel')}>
+    {currentTag && <a href={withBase('/blog/')}>{t('tag.allPosts')}</a>}
+    {tags.map((tag) => (
+      <a href={withBase(`/blog/tags/${tag}/`)}>{tag}</a>
+    ))}
+  </nav>
+)}
 
-{
-  posts.length > 0 ? (
-    <div class="entry-list">
-      {posts.map(({ id, data }) => (
-        <article class="entry-row">
-          <h2>
-            <a href={withBase(`/blog/${id}/`)}>{data.title}</a>
-            {data.byline && <span class="byline">{data.byline}</span>}
-          </h2>
-          {!data.byline && data.description && <p>{data.description}</p>}
-          <Dateline date={data.publishDate} location={data.location} />
-        </article>
-      ))}
-    </div>
-  ) : (
-    <p class="archive-empty">{t('blog.empty')}</p>
-  )
-}
+{posts.length > 0 ? (
+  <div class="entry-list">
+    {posts.map(({ id, data }) => (
+      <article class="entry-row">
+        <h2>
+          <a href={withBase(`/blog/${id}/`)}>{data.title}</a>
+          {data.byline && <span class="byline">{data.byline}</span>}
+        </h2>
+        {!data.byline && data.description && <p>{data.description}</p>}
+        <Dateline date={data.publishDate} location={data.location} />
+      </article>
+    ))}
+  </div>
+) : (
+  <p class="archive-empty">{t('blog.empty')}</p>
+)}

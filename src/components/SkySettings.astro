@@ -35,80 +35,74 @@ const rainControls = ['density', 'speed', 'length'] as const;
   </button>
   <div id="sky-options" popover="auto" role="group" aria-label={t('sky.settings')}>
     <div id="settings-stars" role="group" aria-label={t('sky.stars')}>
-      {
-        starControls.map((name) => (
-          <input
-            type="range"
+      {starControls.map((name) => (
+        <input
+          type="range"
+          name={name}
+          aria-label={t(`sky.${name}`)}
+          {...ranges[name]}
+          value={defaults[name]}
+          data-unit={name === 'magnitude' ? t('sky.unit') : '%'}
+          autocomplete="off"
+        />
+      ))}
+      <div class="sky-actions">
+        {actions.map((name) => (
+          <button
+            type="button"
             name={name}
             aria-label={t(`sky.${name}`)}
-            {...ranges[name]}
-            value={defaults[name]}
-            data-unit={name === 'magnitude' ? t('sky.unit') : '%'}
-            autocomplete="off"
-          />
-        ))
-      }
-      <div class="sky-actions">
-        {
-          actions.map((name) => (
-            <button
-              type="button"
-              name={name}
-              aria-label={t(`sky.${name}`)}
-              title={t(`sky.${name}`)}
-              aria-pressed={name === 'shuffle' ? undefined : defaults[name]}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                {(name === 'lines' || name === 'labels') && (
-                  <g transform={name === 'labels' ? 'translate(5.4 -0.1) scale(0.8)' : undefined}>
-                    <path
-                      d="M20 21 15.5 11.5 12.5 4.5 3.5 3.5 7.5 9.5 15.5 11.5"
-                      stroke-width={name === 'labels' ? 1.5 : 1.25}
-                    />
-                    <g fill="currentColor" stroke="none">
-                      <circle cx="20" cy="21" r="1.7" />
-                      <circle cx="15.5" cy="11.5" r="2" />
-                      <circle cx="12.5" cy="4.5" r="1.85" />
-                      <circle cx="3.5" cy="3.5" r="1.6" />
-                      <circle cx="7.5" cy="9.5" r="1.5" />
-                    </g>
+            title={t(`sky.${name}`)}
+            aria-pressed={name === 'shuffle' ? undefined : defaults[name]}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              {(name === 'lines' || name === 'labels') && (
+                <g transform={name === 'labels' ? 'translate(5.4 -0.1) scale(0.8)' : undefined}>
+                  <path
+                    d="M20 21 15.5 11.5 12.5 4.5 3.5 3.5 7.5 9.5 15.5 11.5"
+                    stroke-width={name === 'labels' ? 1.5 : 1.25}
+                  />
+                  <g fill="currentColor" stroke="none">
+                    <circle cx="20" cy="21" r="1.7" />
+                    <circle cx="15.5" cy="11.5" r="2" />
+                    <circle cx="12.5" cy="4.5" r="1.85" />
+                    <circle cx="3.5" cy="3.5" r="1.6" />
+                    <circle cx="7.5" cy="9.5" r="1.5" />
                   </g>
-                )}
-                {name === 'labels' && <path d="M2.2 21.4 6.6 10.4l4.4 11M3.8 17.4h5.6" />}
-                {name === 'twinkle' && (
-                  <path d="M9.5 4.5Q10 12 16.5 13q-6.5 1-7 8.5Q9 14 2.5 13q6.5-1 7-8.5ZM18 2v6m-3-3h6m-2 11v4m-2-2h4" />
-                )}
-                {name === 'milkyWay' && (
-                  <g transform="translate(12 12) rotate(-42)" fill="currentColor" stroke="none">
-                    {milkyWayPoints.map(([cx, cy]) => (
-                      <circle cx={cx} cy={cy} r={(1.88 - 0.087 * Math.hypot(cx, cy)).toFixed(2)} />
-                    ))}
-                  </g>
-                )}
-                {name === 'shuffle' && (
-                  <path d="M3 6h2c5 0 9 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.8 5-3.5M14 9.5C15.5 7.8 17 6 19 6h2m-3-3 3 3-3 3" />
-                )}
-              </svg>
-            </button>
-          ))
-        }
+                </g>
+              )}
+              {name === 'labels' && <path d="M2.2 21.4 6.6 10.4l4.4 11M3.8 17.4h5.6" />}
+              {name === 'twinkle' && (
+                <path d="M9.5 4.5Q10 12 16.5 13q-6.5 1-7 8.5Q9 14 2.5 13q6.5-1 7-8.5ZM18 2v6m-3-3h6m-2 11v4m-2-2h4" />
+              )}
+              {name === 'milkyWay' && (
+                <g transform="translate(12 12) rotate(-42)" fill="currentColor" stroke="none">
+                  {milkyWayPoints.map(([cx, cy]) => (
+                    <circle cx={cx} cy={cy} r={(1.88 - 0.087 * Math.hypot(cx, cy)).toFixed(2)} />
+                  ))}
+                </g>
+              )}
+              {name === 'shuffle' && (
+                <path d="M3 6h2c5 0 9 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.8 5-3.5M14 9.5C15.5 7.8 17 6 19 6h2m-3-3 3 3-3 3" />
+              )}
+            </svg>
+          </button>
+        ))}
       </div>
     </div>
     <div id="settings-rain" role="group" aria-label={t('sky.rain')}>
-      {
-        rainControls.map((name) => (
-          <input
-            type="range"
-            name={name}
-            aria-label={t(`sky.${name}`)}
-            aria-orientation="vertical"
-            {...ranges[name]}
-            value={defaults[name]}
-            data-unit="%"
-            autocomplete="off"
-          />
-        ))
-      }
+      {rainControls.map((name) => (
+        <input
+          type="range"
+          name={name}
+          aria-label={t(`sky.${name}`)}
+          aria-orientation="vertical"
+          {...ranges[name]}
+          value={defaults[name]}
+          data-unit="%"
+          autocomplete="off"
+        />
+      ))}
     </div>
   </div>
 </sky-settings>

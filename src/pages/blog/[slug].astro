@@ -90,86 +90,78 @@ const schema = [
     <header class="reading-head">
       <h1 class="section-title">{entry.data.title}</h1>
       {entry.data.byline && <span class="byline">{entry.data.byline}</span>}
-      {
-        !entry.data.byline && entry.data.description && (
-          <p class="entry-description">{entry.data.description}</p>
-        )
-      }
-      {
-        entry.data.heroImage && (
-          <Image
-            class="article-image"
-            src={entry.data.heroImage}
-            alt=""
-            widths={[440, 720, 1200]}
-            sizes="(min-width: 760px) 44rem, 100vw"
-          />
-        )
-      }
+      {!entry.data.byline && entry.data.description && (
+        <p class="entry-description">{entry.data.description}</p>
+      )}
+      {entry.data.heroImage && (
+        <Image
+          class="article-image"
+          src={entry.data.heroImage}
+          alt=""
+          widths={[440, 720, 1200]}
+          sizes="(min-width: 760px) 44rem, 100vw"
+        />
+      )}
     </header>
 
-    {
-      contents.length > 1 && (
-        <details class="article-toc" data-pagefind-ignore>
-          <summary>{t('post.contentsEyebrow')}</summary>
-          <nav aria-label={t('post.tocLabel')}>
-            {contents.map((heading) => (
-              <a href={`#${heading.slug}`}>{heading.text}</a>
-            ))}
-          </nav>
-        </details>
-      )
-    }
+    {contents.length > 1 && (
+      <details class="article-toc" data-pagefind-ignore>
+        <summary>{t('post.contentsEyebrow')}</summary>
+        <nav aria-label={t('post.tocLabel')}>
+          {contents.map((heading) => (
+            <a href={`#${heading.slug}`}>{heading.text}</a>
+          ))}
+        </nav>
+      </details>
+    )}
     <div class="prose" lang={entry.data.lang}>
       <Content />
     </div>
     <footer class="entry-meta reading-meta">
       <Dateline date={entry.data.publishDate} location={entry.data.location} />
       {!entry.data.byline && duration && <span>{duration}</span>}
-      {entry.data.tags.map((tag: string) => <a href={withBase(`/blog/tags/${tag}/`)}>{tag}</a>)}
+      {entry.data.tags.map((tag: string) => (
+        <a href={withBase(`/blog/tags/${tag}/`)}>{tag}</a>
+      ))}
     </footer>
   </article>
 
-  {
-    (older || newer) && (
-      <nav class="section post-nav-section" aria-label={t('post.adjacentLabel')}>
-        <div class="post-nav">
-          {older && (
-            <a rel="prev" href={withBase(`/blog/${older.id}/`)}>
-              <span class="post-nav-label">{t('post.previous')}</span>
-              <span class="post-nav-title">{older.data.title}</span>
-            </a>
-          )}
-          {newer && (
-            <a rel="next" class="post-nav-next" href={withBase(`/blog/${newer.id}/`)}>
-              <span class="post-nav-label">{t('post.next')}</span>
-              <span class="post-nav-title">{newer.data.title}</span>
-            </a>
-          )}
-        </div>
-      </nav>
-    )
-  }
+  {(older || newer) && (
+    <nav class="section post-nav-section" aria-label={t('post.adjacentLabel')}>
+      <div class="post-nav">
+        {older && (
+          <a rel="prev" href={withBase(`/blog/${older.id}/`)}>
+            <span class="post-nav-label">{t('post.previous')}</span>
+            <span class="post-nav-title">{older.data.title}</span>
+          </a>
+        )}
+        {newer && (
+          <a rel="next" class="post-nav-next" href={withBase(`/blog/${newer.id}/`)}>
+            <span class="post-nav-label">{t('post.next')}</span>
+            <span class="post-nav-title">{newer.data.title}</span>
+          </a>
+        )}
+      </div>
+    </nav>
+  )}
 
-  {
-    related.length > 0 && (
-      <aside class="section post-nav-section" aria-labelledby="related-heading">
-        <h2 class="related-heading" id="related-heading">
-          {t('post.relatedEyebrow')}
-        </h2>
-        <ul class="related-list">
-          {related.map((post) => (
-            <li>
-              <a href={withBase(`/blog/${post.id}/`)}>{post.data.title}</a>
-              <time datetime={post.data.publishDate.toISOString()}>
-                {formatDate(post.data.publishDate)}
-              </time>
-            </li>
-          ))}
-        </ul>
-      </aside>
-    )
-  }
+  {related.length > 0 && (
+    <aside class="section post-nav-section" aria-labelledby="related-heading">
+      <h2 class="related-heading" id="related-heading">
+        {t('post.relatedEyebrow')}
+      </h2>
+      <ul class="related-list">
+        {related.map((post) => (
+          <li>
+            <a href={withBase(`/blog/${post.id}/`)}>{post.data.title}</a>
+            <time datetime={post.data.publishDate.toISOString()}>
+              {formatDate(post.data.publishDate)}
+            </time>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  )}
 
   <Comments />
 </BaseLayout>

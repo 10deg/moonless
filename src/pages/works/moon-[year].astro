@@ -38,7 +38,9 @@ const calendar = { days: forecast.days, rows: forecast.rows.map(forecastLabels),
   <moon-calendar class="section">
     <header>
       <div>
-        <h1><span>{year}</span> {title}</h1>
+        <h1>
+          <span>{year}</span> {title}
+        </h1>
         <p>30° N　120° E　·　0 m　·　北京时间 UTC+8</p>
       </div>
       <div class="appearance">
@@ -52,10 +54,10 @@ const calendar = { days: forecast.days, rows: forecast.rows.map(forecastLabels),
             stroke-width="1.6"
             aria-hidden="true"
           >
-            <circle cx="12" cy="12" r="9"></circle><path
-              d="M12 3a9 9 0 0 1 0 18Z"
-              fill="currentColor"></path>
-          </svg>亮色
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"></path>
+          </svg>
+          亮色
         </button>
         <button type="button" data-flat aria-pressed="false" aria-description="切换天空与纯色背景">
           <svg
@@ -68,9 +70,17 @@ const calendar = { days: forecast.days, rows: forecast.rows.map(forecastLabels),
             aria-hidden="true"
           >
             <rect x="3.5" y="3.5" width="17" height="17" rx="3"></rect>
-            <rect class="swatch" x="7" y="7" width="10" height="10" rx="1" fill="currentColor"
+            <rect
+              class="swatch"
+              x="7"
+              y="7"
+              width="10"
+              height="10"
+              rx="1"
+              fill="currentColor"
             ></rect>
-          </svg>纯色
+          </svg>
+          纯色
         </button>
       </div>
     </header>
@@ -80,10 +90,14 @@ const calendar = { days: forecast.days, rows: forecast.rows.map(forecastLabels),
         <button data-view="year">全年清单</button>
         <button data-view="overview">年度概览</button>
       </div>
-      <button data-return-night hidden>返回{recommendationTitle}</button>
+      <button data-return-night hidden>
+        返回{recommendationTitle}
+      </button>
       <select aria-label="项目" name="category">
         <option value="">全部项目</option>
-        {Object.entries(categories).map(([key, label]) => <option value={key}>{label}</option>)}
+        {Object.entries(categories).map(([key, label]) => (
+          <option value={key}>{label}</option>
+        ))}
       </select>
       <select aria-label="拍摄预报类型" name="surface" hidden>
         <option value="">全年拍摄预报</option>
@@ -92,17 +106,16 @@ const calendar = { days: forecast.days, rows: forecast.rows.map(forecastLabels),
       </select>
       <select aria-label="计算参考点" name="origin">
         <option value="">地心和站心</option>
-        <option>地心</option><option>站心</option>
+        <option>地心</option>
+        <option>站心</option>
       </select>
       <input type="search" aria-label="搜索全年事件或日期" placeholder="事件或日期" />
       <button data-reset>重置</button>
     </div>
     <nav class="months" aria-label="月份">
-      {
-        Array.from({ length: 12 }, (_, i) => (
-          <button data-month={String(i + 1).padStart(2, '0')}>{i + 1} 月</button>
-        ))
-      }
+      {Array.from({ length: 12 }, (_, i) => (
+        <button data-month={String(i + 1).padStart(2, '0')}>{i + 1} 月</button>
+      ))}
     </nav>
     <div class="results" data-pagefind-ignore></div>
     <MoonShooting year={year} />
@@ -111,15 +124,13 @@ const calendar = { days: forecast.days, rows: forecast.rows.map(forecastLabels),
       <summary>计算方法与数据来源</summary>
       <p>
         预报使用北京时间。月历会在跨日事件涉及的每一天列出该事件。每日事件中的 {clairObscur}
-        包括白天和夜间的预报，全年记录见「{
-          archiveTitle
-        }」。月历中的月相图和照明率按当天正午从地心看到的月相计算。事件预报未按观测地点的可见性筛选。
+        包括白天和夜间的预报，全年记录见「{archiveTitle}
+        」。月历中的月相图和照明率按当天正午从地心看到的月相计算。事件预报未按观测地点的可见性筛选。
       </p>
       <p>
         地心数据以地球中心为观测点，站心数据以北纬 30°、东经 120°、海拔 0
-        米的观测站为观测点。地月距离分别从地心或观测站量到月心。「{
-          recommendationTitle
-        }」使用站心数据。月升和月落的计算考虑了月球边缘和大气折射，事件详情中的月球高度角不含大气折射。
+        米的观测站为观测点。地月距离分别从地心或观测站量到月心。「{recommendationTitle}
+        」使用站心数据。月升和月落的计算考虑了月球边缘和大气折射，事件详情中的月球高度角不含大气折射。
       </p>
       <p>
         朔月、上弦月、满月和下弦月的时刻按地心计算。日历分别列出各月相的最大和最小视直径，也列出全年所有时刻中的最大值和最小值。超级月亮和最小月亮分别指地月距离不超过
@@ -154,31 +165,30 @@ const calendar = { days: forecast.days, rows: forecast.rows.map(forecastLabels),
       </p>
       <p>
         「{archiveTitle}」保留全天的原始预报。天平动目标每 30
-        分钟计算一次，列出全年离月缘最远的时刻及相应时段。{clairObscur} 包含 72 项，另列 Lunar X、Lunar
-        V 与 Lunar L 同时出现的时段。每晚在可拍摄的时段内，推荐最接近预报时刻的拍摄时间。若同一事件涉及多个参考点，详情中的太阳高度角按第一个参考点计算。
+        分钟计算一次，列出全年离月缘最远的时刻及相应时段。{clairObscur} 包含 72 项，另列 Lunar
+        X、Lunar V 与 Lunar L
+        同时出现的时段。每晚在可拍摄的时段内，推荐最接近预报时刻的拍摄时间。若同一事件涉及多个参考点，详情中的太阳高度角按第一个参考点计算。
       </p>
       <p>
         月面示意图中，月球北极朝上，月面东侧在右。月海和风暴洋的轮廓来自 Tsukikage 收录的 IAU / USGS
         数据。
       </p>
-      {
-        year === '2027' ? (
-          <p>
-            2 月和 8 月的月食采用项目地影模型。7 月的极浅半影月食据{' '}
-            <a href="https://eclipse.gsfc.nasa.gov/LEcat5/LE2001-2100.html">NASA GSFC 目录 09711</a>{' '}
-            补录，按目录 ΔT 换算食甚，并据总时长对称估算起止，取整至分钟。
-          </p>
-        ) : (
-          <p>月食采用 Tsukikage 的地影模型，起止时间为半影食始至半影食终。</p>
-        )
-      }
+      {year === '2027' ? (
+        <p>
+          2 月和 8 月的月食采用项目地影模型。7 月的极浅半影月食据{' '}
+          <a href="https://eclipse.gsfc.nasa.gov/LEcat5/LE2001-2100.html">NASA GSFC 目录 09711</a>{' '}
+          补录，按目录 ΔT 换算食甚，并据总时长对称估算起止，取整至分钟。
+        </p>
+      ) : (
+        <p>月食采用 Tsukikage 的地影模型，起止时间为半影食始至半影食终。</p>
+      )}
       <p>
-        Tsukikage 1.8.3 · DE440s · MOON_ME · ITRF93。<a
-          href="https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/">JPL NAIF 地球定向数据</a
-        >使用 2026 年 12 月 22 日版{
-          year === '2027' &&
-            '，至北京时间 2027 年 3 月 20 日 08:00，之后采用 2026 年 8 月版长期预测'
-        }。时间显示到秒，实际精度受模型与采样间隔限制。
+        Tsukikage 1.8.3 · DE440s · MOON_ME · ITRF93。
+        <a href="https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/">JPL NAIF 地球定向数据</a>
+        使用 2026 年 12 月 22 日版
+        {year === '2027' &&
+          '，至北京时间 2027 年 3 月 20 日 08:00，之后采用 2026 年 8 月版长期预测'}
+        。时间显示到秒，实际精度受模型与采样间隔限制。
       </p>
     </details>
     <script

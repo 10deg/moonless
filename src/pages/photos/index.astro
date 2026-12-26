@@ -11,26 +11,26 @@ const albums = photoAlbums(await getCollection('photos'), t('photos.unfiled'));
 
 <BaseLayout title={t('nav.photos')}>
   <section class="section archive" aria-labelledby="photos-title">
-    <h1 id="photos-title" class="visually-hidden">{t('nav.photos')}</h1>
-    {
-      albums.length > 0 ? (
-        <nav class="albums" aria-labelledby="photos-title">
-          {albums.map(({ title, slug, entries }) => (
-            <a href={withBase(`/photos/${slug}/`)}>
-              <Image
-                src={entries[0].data.photo}
-                alt=""
-                widths={[240, 480, 720, 960]}
-                sizes="(max-width: 960px) 40vw, 300px"
-              />
-              <span>{title}</span>
-            </a>
-          ))}
-        </nav>
-      ) : (
-        <p class="archive-empty">{t('photos.empty')}</p>
-      )
-    }
+    <h1 id="photos-title" class="visually-hidden">
+      {t('nav.photos')}
+    </h1>
+    {albums.length > 0 ? (
+      <nav class="albums" aria-labelledby="photos-title">
+        {albums.map(({ title, slug, entries }) => (
+          <a href={withBase(`/photos/${slug}/`)}>
+            <Image
+              src={entries[0].data.photo}
+              alt=""
+              widths={[240, 480, 720, 960]}
+              sizes="(max-width: 960px) 40vw, 300px"
+            />
+            <span>{title}</span>
+          </a>
+        ))}
+      </nav>
+    ) : (
+      <p class="archive-empty">{t('photos.empty')}</p>
+    )}
   </section>
 </BaseLayout>
 

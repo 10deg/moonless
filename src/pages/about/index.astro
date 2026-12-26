@@ -12,19 +12,19 @@ const { title, links } = page.data;
 
 <BaseLayout title={t('about.title')} description={SITE.description}>
   <section class="section archive" aria-labelledby="about-title" data-pagefind-body>
-    <h1 id="about-title" class="section-title">{title}</h1>
+    <h1 id="about-title" class="section-title">
+      {title}
+    </h1>
     <div class="prose">
       <Content />
     </div>
-    {
-      links.length > 0 && (
-        <div class="quiet-links about-links">
-          {links.map(({ href, label }) => (
-            <a href={href}>{label} ↗</a>
-          ))}
-        </div>
-      )
-    }
+    {links.length > 0 && (
+      <div class="quiet-links about-links">
+        {links.map(({ href, label }) => (
+          <a href={href}>{label} ↗</a>
+        ))}
+      </div>
+    )}
   </section>
   <SocialLinks slot="social" />
 </BaseLayout>

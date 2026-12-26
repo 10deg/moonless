@@ -9,11 +9,17 @@ const bundlePath = withBase('/pagefind/');
 <BaseLayout title={t('search.title')}>
   <link slot="head" rel="stylesheet" href={`${bundlePath}pagefind-ui.css`} />
   <section class="section archive" aria-labelledby="search-title">
-    <h1 id="search-title" class="visually-hidden">{t('search.title')}</h1>
+    <h1 id="search-title" class="visually-hidden">
+      {t('search.title')}
+    </h1>
     <div id="search" data-bundle-path={bundlePath}>
-      <p class="search-status" role="status" hidden>{t('search.fallback')}</p>
+      <p class="search-status" role="status" hidden>
+        {t('search.fallback')}
+      </p>
     </div>
-    <noscript><p class="search-status">{t('search.noscript')}</p></noscript>
+    <noscript>
+      <p class="search-status">{t('search.noscript')}</p>
+    </noscript>
     <script is:inline data-astro-rerun>
       (() => {
         const container = document.getElementById('search');

@@ -24,23 +24,23 @@ const entries = await Promise.all(
 
 <BaseLayout title={`${title} — ${t('nav.photos')}`}>
   <section class="section archive" aria-labelledby="album-title" data-pagefind-body>
-    <h1 id="album-title" class="visually-hidden">{title}</h1>
+    <h1 id="album-title" class="visually-hidden">
+      {title}
+    </h1>
     <div class="photo-wall">
-      {
-        entries.map(({ id, data, body, Content }) => (
-          <figure class="photo" id={`photo-${id}`}>
-            <Image
-              src={data.photo}
-              alt={data.alt}
-              widths={[360, 640, 960]}
-              sizes="(max-width: 580px) 100vw, (max-width: 960px) 50vw, 33vw"
-            />
-            {(body?.trim() || data.title) && (
-              <figcaption class="prose">{body?.trim() ? <Content /> : data.title}</figcaption>
-            )}
-          </figure>
-        ))
-      }
+      {entries.map(({ id, data, body, Content }) => (
+        <figure class="photo" id={`photo-${id}`}>
+          <Image
+            src={data.photo}
+            alt={data.alt}
+            widths={[360, 640, 960]}
+            sizes="(max-width: 580px) 100vw, (max-width: 960px) 50vw, 33vw"
+          />
+          {(body?.trim() || data.title) && (
+            <figcaption class="prose">{body?.trim() ? <Content /> : data.title}</figcaption>
+          )}
+        </figure>
+      ))}
     </div>
   </section>
 </BaseLayout>

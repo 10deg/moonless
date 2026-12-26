@@ -30,7 +30,9 @@ const pageTitle =
 
 <BaseLayout title={pageTitle} description={t('tag.description', { tag, site: SITE.title })}>
   <section class="section archive" aria-labelledby="tag-title">
-    <h1 id="tag-title" class="section-title">{tag}</h1>
+    <h1 id="tag-title" class="section-title">
+      {tag}
+    </h1>
     <BlogList posts={page.data} tags={otherTags} currentTag={tag} />
     <Pagination page={page} />
   </section>

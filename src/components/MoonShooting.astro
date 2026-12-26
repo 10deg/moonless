@@ -28,12 +28,17 @@ const groups = [
   <div class="night-heading">
     <h2 id="shoot-title">{recommendationTitle}</h2>
     <div class="night-nav">
-      <button data-shift="-1" aria-label="前一晚">‹</button>
+      <button data-shift="-1" aria-label="前一晚">
+        ‹
+      </button>
       <input type="date" min={`${year}-01-01`} max={`${year}-12-31`} aria-label="拍摄开始日期" />
-      <button data-shift="1" aria-label="后一晚">›</button>
+      <button data-shift="1" aria-label="后一晚">
+        ›
+      </button>
     </div>
     <button data-archive title={archiveTitle}>
-      <span class="wide-name">{archiveTitle}</span><span class="short-name">全年预报</span> ›
+      <span class="wide-name">{archiveTitle}</span>
+      <span class="short-name">全年预报</span> ›
     </button>
   </div>
   <p data-night-status role="status"></p>
@@ -42,13 +47,11 @@ const groups = [
       <div class="night-conditions">
         <small data-dark aria-live="polite"></small>
         <select aria-label="最低高度角" name="altitude">
-          {
-            [5, 15, 30, 45, 60].map((h) => (
-              <option value={h} selected={h === 15}>
-                高度角 ≥ {h}°
-              </option>
-            ))
-          }
+          {[5, 15, 30, 45, 60].map((h) => (
+            <option value={h} selected={h === 15}>
+              高度角 ≥ {h}°
+            </option>
+          ))}
         </select>
       </div>
       <div class="night-search">
@@ -68,45 +71,35 @@ const groups = [
     <div class="night-focus">
       <div class="night-graphic"></div>
       <div class="night-tabs" role="group" aria-label="摄影/目视目标分类">
-        {
-          groups.map(({ kind, name }) => (
-            <button
-              data-kind={kind}
-              aria-controls={'shots-' + kind}
-              aria-pressed={kind === 'relief'}
-            >
-              <span>{name}</span>
-              <span data-count />
-            </button>
-          ))
-        }
+        {groups.map(({ kind, name }) => (
+          <button data-kind={kind} aria-controls={'shots-' + kind} aria-pressed={kind === 'relief'}>
+            <span>{name}</span>
+            <span data-count />
+          </button>
+        ))}
       </div>
     </div>
     <div class="night-groups">
-      {
-        groups.map(({ kind, name }) => (
-          <section id={'shots-' + kind} class="night-group" data-group={kind} aria-label={name}>
-            <h3>
-              <span>{name}</span>
-              <small data-count />
-            </h3>
-            <div class="night-scroll">
-              <div class="night-list" />
-              <button class="more-shots" hidden />
-            </div>
-          </section>
-        ))
-      }
+      {groups.map(({ kind, name }) => (
+        <section id={'shots-' + kind} class="night-group" data-group={kind} aria-label={name}>
+          <h3>
+            <span>{name}</span>
+            <small data-count />
+          </h3>
+          <div class="night-scroll">
+            <div class="night-list" />
+            <button class="more-shots" hidden />
+          </div>
+        </section>
+      ))}
     </div>
     <p class="empty" data-night-empty role="status" hidden></p>
     <div class="night-notes">
-      {
-        groups.map(({ kind, note }) => (
-          <p class="night-note" data-note={kind}>
-            {note}　每 5 分钟计算一次，未考虑天气和视宁度。
-          </p>
-        ))
-      }
+      {groups.map(({ kind, note }) => (
+        <p class="night-note" data-note={kind}>
+          {note}　每 5 分钟计算一次，未考虑天气和视宁度。
+        </p>
+      ))}
     </div>
   </div>
 </section>

@@ -98,23 +98,21 @@ const isActive = (href: string) => {
     <NightSky />
     <header class="site-header">
       <div class="masthead">
-        <a class="brand" href={withBase('/')} aria-label={t('nav.brandHome', { site: siteName })}
-          >{siteName}</a
-        >
+        <a class="brand" href={withBase('/')} aria-label={t('nav.brandHome', { site: siteName })}>
+          {siteName}
+        </a>
         <ThemePicker />
       </div>
       <nav class="site-nav" aria-label={t('nav.label')}>
-        {
-          NAV_ITEMS.map((item) => (
-            <a
-              lang="en"
-              href={withBase(item.href)}
-              aria-current={isActive(item.href) ? 'page' : undefined}
-            >
-              {navLabel(item, 'en')}
-            </a>
-          ))
-        }
+        {NAV_ITEMS.map((item) => (
+          <a
+            lang="en"
+            href={withBase(item.href)}
+            aria-current={isActive(item.href) ? 'page' : undefined}
+          >
+            {navLabel(item, 'en')}
+          </a>
+        ))}
       </nav>
       <div class="rail-tools">
         <a

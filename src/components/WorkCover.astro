@@ -14,41 +14,39 @@ const mapLogo = logo && entry.id.startsWith('lunarmap');
 const tiles = Array.isArray(thumbnail);
 ---
 
-{
-  thumbnail && (
-    <div class:list={['cover', { logo, mapLogo, tiles }]} aria-hidden="true">
-      {Array.isArray(thumbnail) ? (
-        <div class="atlas">
-          {thumbnail.map((tile) => (
-            <img src={tile.src} width={tile.width} height={tile.height} alt="" />
-          ))}
-        </div>
-      ) : logo || vector ? (
-        <img src={thumbnail.src} width={thumbnail.width} height={thumbnail.height} alt="" />
-      ) : (
-        <Image
-          src={thumbnail}
-          alt=""
-          widths={[270, 540, 720, 1080]}
-          sizes="(max-width: 540px) 55vw, 300px"
+{thumbnail && (
+  <div class:list={['cover', { logo, mapLogo, tiles }]} aria-hidden="true">
+    {Array.isArray(thumbnail) ? (
+      <div class="atlas">
+        {thumbnail.map((tile) => (
+          <img src={tile.src} width={tile.width} height={tile.height} alt="" />
+        ))}
+      </div>
+    ) : logo || vector ? (
+      <img src={thumbnail.src} width={thumbnail.width} height={thumbnail.height} alt="" />
+    ) : (
+      <Image
+        src={thumbnail}
+        alt=""
+        widths={[270, 540, 720, 1080]}
+        sizes="(max-width: 540px) 55vw, 300px"
+      />
+    )}
+    {tiles && (
+      <svg viewBox="0 0 360 200" fill="none" stroke="currentColor">
+        <path
+          d="M60 0v200m80 0V0m80 0v200m80 0V0M0 30h360m0 70H0m0 70h360"
+          stroke-width=".6"
+          opacity=".62"
+          stroke-dasharray="3 3"
         />
-      )}
-      {tiles && (
-        <svg viewBox="0 0 360 200" fill="none" stroke="currentColor">
-          <path
-            d="M60 0v200m80 0V0m80 0v200m80 0V0M0 30h360m0 70H0m0 70h360"
-            stroke-width=".6"
-            opacity=".62"
-            stroke-dasharray="3 3"
-          />
-          <circle cx="161" cy="120" r="19" stroke-width=".8" />
-          <path d="M175 107l63-49h55M134 120h12m15 14v12" stroke-width=".85" />
-          <circle cx="238" cy="58" r="2.25" fill="currentColor" />
-        </svg>
-      )}
-    </div>
-  )
-}
+        <circle cx="161" cy="120" r="19" stroke-width=".8" />
+        <path d="M175 107l63-49h55M134 120h12m15 14v12" stroke-width=".85" />
+        <circle cx="238" cy="58" r="2.25" fill="currentColor" />
+      </svg>
+    )}
+  </div>
+)}
 
 <style>
   .cover {

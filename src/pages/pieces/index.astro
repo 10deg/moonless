@@ -32,36 +32,36 @@ const entries = await Promise.all(
     aria-labelledby="pieces-title"
     data-pagefind-body={entries.length > 0 || undefined}
   >
-    <h1 id="pieces-title" class="section-title">{t('pieces.title')}</h1>
-    {
-      entries.length > 0 ? (
-        <div class="pieces">
-          {entries.map(({ id, data, Content, align, offset }) => (
-            <article class="piece" id={`piece-${id}`} style={{ '--piece-offset': `${offset}px` }}>
-              <div class="piece-text" data-align={align}>
-                {data.title && <h2>{data.title}</h2>}
-                <div class="prose">
-                  <Content />
-                </div>
-                {data.publishDate && (
-                  <p class="entry-meta">
-                    <a href={`#piece-${id}`}>
-                      <time datetime={data.publishDate.toISOString()}>
-                        {formatDate(data.publishDate, 'short')}
-                      </time>
-                    </a>
-                  </p>
-                )}
+    <h1 id="pieces-title" class="section-title">
+      {t('pieces.title')}
+    </h1>
+    {entries.length > 0 ? (
+      <div class="pieces">
+        {entries.map(({ id, data, Content, align, offset }) => (
+          <article class="piece" id={`piece-${id}`} style={{ '--piece-offset': `${offset}px` }}>
+            <div class="piece-text" data-align={align}>
+              {data.title && <h2>{data.title}</h2>}
+              <div class="prose">
+                <Content />
               </div>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <p class="archive-empty" data-pagefind-ignore>
-          {t('pieces.empty')}
-        </p>
-      )
-    }
+              {data.publishDate && (
+                <p class="entry-meta">
+                  <a href={`#piece-${id}`}>
+                    <time datetime={data.publishDate.toISOString()}>
+                      {formatDate(data.publishDate, 'short')}
+                    </time>
+                  </a>
+                </p>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    ) : (
+      <p class="archive-empty" data-pagefind-ignore>
+        {t('pieces.empty')}
+      </p>
+    )}
   </section>
 </BaseLayout>
 

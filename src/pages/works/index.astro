@@ -55,7 +55,9 @@ for (const row of rows) {
 
 <BaseLayout title={t('works.title')}>
   <section class="section works" aria-labelledby="works-title">
-    <h1 class="visually-hidden" id="works-title">{t('works.title')}</h1>
+    <h1 class="visually-hidden" id="works-title">
+      {t('works.title')}
+    </h1>
     <work-flow>
       <div class="flow">
         <svg class="wires" aria-hidden="true" fill="none" stroke="currentColor">
@@ -86,48 +88,46 @@ for (const row of rows) {
           </defs>
           <g></g>
         </svg>
-        {
-          rows.map((row) => (
-            <div class="level" data-side={row.length === 1 ? sides.get(row[0].id) : undefined}>
-              {row.map(({ id, entry, parents, peers, relation, isPage, links }) => (
-                <article
-                  data-project={id}
-                  data-relation={parents.length ? relation : undefined}
-                  data-parents={JSON.stringify(parents)}
-                  data-peers={JSON.stringify(peers)}
-                >
-                  {links.map(({ href, label }) => (
-                    <a
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`${entry.data.title} · ${isPage ? label : 'GitHub'}`}
-                      title={href}
-                    >
-                      {!isPage && (
-                        <div class="preview">
-                          <WorkCover entry={entry} />
-                        </div>
-                      )}
-                      <h2 class:list={{ published: isPage }}>{label}</h2>
-                    </a>
-                  ))}
-                  {parents.length > 0 && (
-                    <span class="visually-hidden">
-                      {t(relation === 'branch' ? 'works.branch' : 'works.parents')}{' '}
-                      {parents.map((parent) => names.get(parent)).join(' / ')}
-                    </span>
-                  )}
-                  {peers.length > 0 && (
-                    <span class="visually-hidden">
-                      {t('works.peers')} {peers.map((peer) => names.get(peer)).join(' / ')}
-                    </span>
-                  )}
-                </article>
-              ))}
-            </div>
-          ))
-        }
+        {rows.map((row) => (
+          <div class="level" data-side={row.length === 1 ? sides.get(row[0].id) : undefined}>
+            {row.map(({ id, entry, parents, peers, relation, isPage, links }) => (
+              <article
+                data-project={id}
+                data-relation={parents.length ? relation : undefined}
+                data-parents={JSON.stringify(parents)}
+                data-peers={JSON.stringify(peers)}
+              >
+                {links.map(({ href, label }) => (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${entry.data.title} · ${isPage ? label : 'GitHub'}`}
+                    title={href}
+                  >
+                    {!isPage && (
+                      <div class="preview">
+                        <WorkCover entry={entry} />
+                      </div>
+                    )}
+                    <h2 class:list={{ published: isPage }}>{label}</h2>
+                  </a>
+                ))}
+                {parents.length > 0 && (
+                  <span class="visually-hidden">
+                    {t(relation === 'branch' ? 'works.branch' : 'works.parents')}{' '}
+                    {parents.map((parent) => names.get(parent)).join(' / ')}
+                  </span>
+                )}
+                {peers.length > 0 && (
+                  <span class="visually-hidden">
+                    {t('works.peers')} {peers.map((peer) => names.get(peer)).join(' / ')}
+                  </span>
+                )}
+              </article>
+            ))}
+          </div>
+        ))}
       </div>
     </work-flow>
   </section>

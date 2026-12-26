@@ -4,21 +4,17 @@ import { withBase } from '../lib/url';
 import { t } from '../i18n';
 ---
 
-{
-  SOCIAL_LINKS.length > 0 && (
-    <ul class="social-links" aria-label={t('social.label')}>
-      {SOCIAL_LINKS.map(({ href, label }) => (
-        <li>
-          <a
-            href={href.startsWith('/') ? withBase(href) : href}
-            {...(href.startsWith('https://')
-              ? { target: '_blank', rel: 'noopener noreferrer' }
-              : {})}
-          >
-            {label}
-          </a>
-        </li>
-      ))}
-    </ul>
-  )
-}
+{SOCIAL_LINKS.length > 0 && (
+  <ul class="social-links" aria-label={t('social.label')}>
+    {SOCIAL_LINKS.map(({ href, label }) => (
+      <li>
+        <a
+          href={href.startsWith('/') ? withBase(href) : href}
+          {...(href.startsWith('https://') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+        >
+          {label}
+        </a>
+      </li>
+    ))}
+  </ul>
+)}

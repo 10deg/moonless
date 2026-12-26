@@ -25,24 +25,20 @@ const websiteSchema = {
     <span class="stars">星星是晴夜的灯</span>
     <span class="rain">灯是雨夜的星星</span>
   </p>
-  {
-    (title || byline || page.body?.trim()) && (
-      <div class="home">
-        {(title || byline) && (
-          <header>
-            {title && <h1>{title}</h1>}
-            {byline && <span class="byline">{byline}</span>}
-          </header>
-        )}
-        <div class="prose">
-          <Content />
-        </div>
+  {(title || byline || page.body?.trim()) && (
+    <div class="home">
+      {(title || byline) && (
+        <header>
+          {title && <h1>{title}</h1>}
+          {byline && <span class="byline">{byline}</span>}
+        </header>
+      )}
+      <div class="prose">
+        <Content />
       </div>
-    )
-  }
-  <Fragment slot="dateline">
-    {date && <Dateline date={date} location={location} />}
-  </Fragment>
+    </div>
+  )}
+  <Fragment slot="dateline">{date && <Dateline date={date} location={location} />}</Fragment>
 </BaseLayout>
 
 <style>
