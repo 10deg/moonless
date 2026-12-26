@@ -1,0 +1,186 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { clockTime, isSurfaceEvent, planNight } from '../src/lib/lunar-night.ts';
+import { nightGraphic } from '../src/lib/night-graphic.ts';
+import { shotDetails } from '../src/lib/moon-shooting.ts';
+import { categories, forecastLabels } from '../src/lib/moon-labels.ts';
+
+const read = (name) =>
+  JSON.parse(readFileSync(new URL('../src/data/' + name + '.json', import.meta.url), 'utf8'));
+const { days, rows } = read('moon-2027');
+const catalogue = read('nights/catalogue');
+const surface = rows.filter(isSurfaceEvent);
+const nights = Object.assign(
+  {},
+  ...Array.from({ length: 12 }, (_, i) => read('nights/2027-' + String(i + 1).padStart(2, '0'))),
+);
+const plan = (day, minimum = 15) => planNight(day, nights[day], catalogue, surface, minimum);
+const times = (day, shot) =>
+  [shot.first, shot.best, shot.last].map((i) => clockTime(nights[day].first + catalogue.step * i));
+
+test('the archive separates both families from ordinary calendar events without dropping rows', () => {
+  assert.equal(surface.filter((r) => r.cat === '极端天平动').length, 88);
+  assert.equal(surface.filter((r) => r.cat === 'Clair-Obscur Events').length, 873);
+  assert.equal(rows.filter((r) => !isSurfaceEvent(r)).length, 462);
+  for (const r of surface) {
+    if (r.cat === '极端天平动') assert.ok(catalogue.limb.some((f) => f.name === r.key));
+    else assert.ok(catalogue.anchors[r.title]?.length, r.title);
+  }
+});
+
+test('calendar captions use the full terms without changing dates, locations or values', () => {
+  for (const row of rows) {
+    const { title, info, ...rest } = forecastLabels(row);
+    assert.deepEqual({ ...rest, title: row.title, info: row.info }, row);
+    if (isSurfaceEvent(row)) assert.equal(title, row.title);
+    else assert.ok(categories[row.cat], row.cat);
+    assert.doesNotMatch(info, /月缘余量|单采样点|[地站]心高度 /);
+    if (row.cat === '月面大小') assert.match(info, /地月距离 [\d,]+ km/);
+    if (row.cat === '极端天平动') assert.match(info, /到月缘的角距离 [\d.]+°/);
+    assert.deepEqual(info.match(/[\d.]+/g), row.info.match(/[\d.]+/g));
+  }
+});
+
+test('the three kinds of targets distinguish angles at the observing site and on the Moon', () => {
+  const day = '2027-01-18';
+  const shots = plan(day);
+  const example = shots.find((s) => s.feature?.name === 'Rima Diophantus');
+  const text = (shot) => shotDetails(shot, nights[day]).replace(/<[^>]+>/g, '');
+  assert.match(text(example), /地月距离 360,969 km/);
+  assert.match(text(example), /月球方位角 153\.9°/);
+  assert.match(text(example), /观测站的太阳高度角 -32\.2°/);
+  assert.match(text(example), /地貌中心的太阳高度角 5\.1°/);
+  for (const kind of ['relief', 'limb', 'light']) {
+    const details = text(shots.find((s) => s.kind === kind));
+    assert.match(details, /地月距离 [\d,]+ km/);
+    assert.match(details, /天平动经度 [\d.]+°[WE]/);
+    assert.match(details, /天平动纬度 [\d.]+°[NS]/);
+    assert.match(details, kind === 'light' ? /参考点的太阳高度角/ : /地貌中心的太阳高度角/);
+    assert.doesNotMatch(details, /月距(?!离)|本站月球方位|光影指示点|月高/);
+  }
+});
+
+test('each evening has one continuous dark track through the following morning, including New Year', () => {
+  assert.deepEqual(Object.keys(nights), Object.keys(days));
+  for (const [day, n] of Object.entries(nights)) {
+    assert.ok(n.first >= 16 * 60 && n.first < 24 * 60, day);
+    assert.ok(n.first + (n.sky.length - 1) * catalogue.step > 28 * 60, day);
+    for (const s of n.sky) {
+      assert.equal(s.length, 9);
+      assert.ok(s.every(Number.isFinite));
+      assert.ok(s[2] <= -6 && s[3] > 340000 && s[3] < 420000 && s[4] >= 0 && s[4] <= 100, day);
+    }
+  }
+  assert.equal(clockTime(1440), '次日 00:00');
+});
+
+test('diameter determines the Tsukikage low-Sun band', () => {
+  for (const f of catalogue.relief) {
+    assert.ok(f.km >= 15 && f.km <= 300);
+    assert.deepEqual([f.low, f.high], f.km < 20 ? [5, 18] : f.km < 80 ? [3, 12] : [2, 8], f.name);
+  }
+});
+
+test('photography tracks clip Tsukikage landform windows to local darkness and Moon altitude', () => {
+  // Gassendi crosses 2 degrees at 23:42:07 CST. Moon height at 00:05 is 38.78562°.
+  const day = '2027-01-18';
+  const gassendi = plan(day).find((s) => s.feature?.name === 'Gassendi');
+  assert.deepEqual(times(day, gassendi), ['23:45', '次日 00:05', '次日 02:00']);
+  assert.ok(gassendi.rising);
+  assert.ok(Math.abs(nights[day].sky[gassendi.best][0] - 38.78562) < 0.001);
+  assert.equal(
+    plan(day, 45).some((s) => s.feature?.name === 'Gassendi'),
+    false,
+  );
+  const copernicus = plan('2027-01-01').find((s) => s.feature?.name === 'Copernicus');
+  assert.deepEqual(times('2027-01-01', copernicus), ['次日 03:25', '次日 05:00', '次日 05:40']);
+  assert.equal(copernicus.rising, false);
+  assert.deepEqual(plan('2027-01-07'), []);
+});
+
+test('an overnight light effect is attributed to the evening and clipped even when its nominal peak is too late', () => {
+  const day = '2027-01-18';
+  const light = plan(day).find((s) => s.event?.title === "Gruithuisen's Mob");
+  assert.deepEqual(times(day, light), ['次日 00:10', '次日 02:00', '次日 02:00']);
+  assert.equal(light.event.t, '2027-01-19 04:03:39');
+  assert.ok(!plan('2027-01-19').some((s) => s.event === light.event));
+  const compound = plan('2027-10-07').find((s) => s.event?.title === 'Lunar X/V/L');
+  assert.deepEqual(times('2027-10-07', compound), ['21:25', '21:30', '21:30']);
+});
+
+test('libration is assessed every night, with the largest topocentric margin as its optimum', () => {
+  const day = '2027-01-18';
+  const shot = plan(day).find((s) => s.kind === 'limb' && s.feature.name === 'Boussingault');
+  assert.deepEqual(times(day, shot), ['17:55', '19:30', '次日 02:00']);
+  assert.ok(Math.abs(shot.margin - 18.2816) < 0.001);
+  assert.ok(Math.abs(90 - shot.solar - 69.6506) < 0.001);
+  assert.ok(!plan('2027-01-22').some((s) => s.kind === 'limb'));
+});
+
+const locatorLinks = (day, shot) => {
+  const markup = nightGraphic(nights[day], catalogue, 15, '', shot);
+  return Array.from(
+    markup.matchAll(/<a class="locator-(?:link|pin)" href="([^"]+)"/g),
+    (m) => new URL(m[1]),
+  );
+};
+
+test('the locator stays clickable without an arrow and the graph labels the altitude angle', () => {
+  const day = '2027-01-18';
+  const gassendi = plan(day).find((s) => s.feature?.name === 'Gassendi');
+  const chart = nightGraphic(nights[day], catalogue, 15, '伽桑狄', gassendi);
+  assert.match(chart, /aria-label="在 LunarMap 中查看 Gassendi"/);
+  assert.match(chart, /最低高度角 15 度/);
+  assert.match(chart, /高度角 38\.8°/);
+  assert.match(chart, /视直径 [\d.]+′/);
+  assert.doesNotMatch(chart, /↗|月高/);
+});
+
+test('the lunar disc links to the selected landform, follows the far limb and works on empty nights', () => {
+  const day = '2027-01-18';
+  const gassendi = plan(day).find((s) => s.feature?.name === 'Gassendi');
+  assert.match(locatorLinks(day, gassendi)[0].hash, /,ortho,16,near,feature,2111$/);
+  const limb = plan('2027-01-19').find((s) => s.feature?.name === 'Mare Australe');
+  const [url] = locatorLinks('2027-01-19', limb);
+  assert.match(url.hash, /^#91\.9,-47\.75,3,1,orthoFar,4,far,feature,3665$/);
+  assert.equal(locatorLinks('2027-01-07')[0].hash, '');
+});
+
+test('the three markers of a compound event have separate LunarMap destinations', () => {
+  const day = '2027-10-07';
+  const shot = plan(day).find((s) => s.event?.title === 'Lunar X/V/L');
+  const links = locatorLinks(day, shot);
+  assert.deepEqual(
+    links.map((url) => decodeURIComponent(url.hash.split(',').at(-1))),
+    ['Lunar X', 'Lunar V', 'Lunar L'],
+  );
+});
+
+test('all recommended samples fall within their local and event windows', () => {
+  const counts = { relief: 0, limb: 0, light: 0 };
+  for (const [day, night] of Object.entries(nights)) {
+    const midnight = Date.parse(day + 'T00:00:00+08:00');
+    const stamp = (i) => midnight + (night.first + i * catalogue.step) * 60000;
+    for (const shot of plan(day)) {
+      counts[shot.kind]++;
+      assert.ok(shot.first <= shot.best && shot.best <= shot.last);
+      for (let i = shot.first; i <= shot.last; i++) {
+        assert.ok(night.sky[i][0] >= 15);
+        if (shot.kind === 'limb') assert.ok(night.sky[i][4] <= 98);
+      }
+      if (shot.kind === 'relief')
+        assert.ok(shot.solar >= shot.feature.low && shot.solar <= shot.feature.high);
+      if (shot.kind === 'limb')
+        assert.ok(shot.solar >= 1 && shot.solar <= 30 && shot.margin > shot.feature.radius);
+      if (shot.kind === 'light') {
+        const parse = (s) => Date.parse(s.replace(' ', 'T') + '+08:00');
+        assert.ok(stamp(shot.first) >= parse(shot.event.s));
+        assert.ok(stamp(shot.last) <= parse(shot.event.e));
+        const best = Math.min(stamp(shot.last), Math.max(stamp(shot.first), parse(shot.event.t)));
+        assert.ok(Math.abs(stamp(shot.best) - best) <= 150000);
+      }
+    }
+  }
+  assert.ok(Object.values(counts).every((n) => n > 0));
+});

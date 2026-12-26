@@ -1,4 +1,5 @@
-import index from '../data/lunar-places.json';
+import index from '../data/lunar-places.json' with { type: 'json' };
+import type { Shot } from './lunar-night';
 
 interface Place {
   lon: number;
@@ -12,8 +13,9 @@ const targets: Record<string, string[]> = index.targets;
 const places: Record<string, Place> = index.places;
 
 // An integration preview can point at a locally built LunarMap Pages site.
-const mapURL = import.meta.env.PUBLIC_LUNARMAP_URL || 'https://10deg.github.io/LunarMap_sta/';
-function mapLink(
+export const mapURL =
+  import.meta.env?.PUBLIC_LUNARMAP_URL || 'https://10deg.github.io/LunarMap_sta/';
+export function mapLink(
   lon: number,
   lat: number,
   zoom: number,
@@ -48,8 +50,22 @@ export function eventPoints(title: string) {
     : [title];
   return names.map((name) => {
     const { lon, lat } = markers[name];
-    return { name, zh: '光影指示点 · ' + lon + '°, ' + lat + '°', url: mapLink(lon, lat, 7, name) };
+    return {
+      name,
+      lon,
+      lat,
+      zh: `月面经度 ${lon}°，月面纬度 ${lat}°`,
+      url: mapLink(lon, lat, 7, name),
+    };
   });
+}
+
+// Use exactly the same targets and map scale in the locator and the expanded row.
+export function shotPoints(shot: Shot) {
+  if (shot.kind === 'light') return eventPoints(shot.event.title);
+  const { lon, lat, km, name, iau } = shot.feature;
+  const zoom = Math.max(3, Math.min(8, Math.round(Math.log2(3000 / (km || 80)))));
+  return [{ lon, lat, name, url: mapLink(lon, lat, zoom, name, iau || undefined, true) }];
 }
 
 export function locations(title: string, category: string) {

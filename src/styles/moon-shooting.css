@@ -1,0 +1,692 @@
+moon-calendar {
+  container-name: calendar;
+  [hidden],
+  .short-name {
+    display: none;
+  }
+  .night-heading,
+  .night-conditions,
+  .night-nav,
+  .night-tabs,
+  .night-filters,
+  .night-search,
+  .track > div:first-child {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+  }
+  .night-heading,
+  .night-filters,
+  .track > div:first-child {
+    justify-content: space-between;
+  }
+  .night-plan {
+    border-top: var(--hairline);
+    margin-top: 1.8rem;
+    scroll-margin-top: 0.6rem;
+  }
+  [data-night-content]:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .night-focus {
+    display: contents;
+  }
+  /* On a tall screen keep the locator and categories together as the list scrolls. */
+  @media (min-height: 40rem) {
+    .night-focus {
+      display: block;
+      position: sticky;
+      top: env(safe-area-inset-top, 0px);
+      z-index: 1;
+      align-self: start;
+      background: var(--color-base);
+    }
+  }
+  .night-nav {
+    gap: 0.4rem;
+    & input {
+      width: 9.6rem;
+      padding: 0.35rem 0.2rem;
+      text-align: center;
+      cursor: pointer;
+      background: transparent;
+      border: 0;
+    }
+    & button {
+      font: 1.55rem/1 var(--font-display);
+      width: 2rem;
+      padding: 0.25rem;
+    }
+    & button:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+  }
+  [data-archive],
+  [data-return-night] {
+    color: var(--color-accent);
+  }
+  .archive-note {
+    margin: 0.75rem 0;
+  }
+  .night-heading {
+    flex-wrap: wrap;
+    padding: 0.85rem 0;
+    gap: 0.5rem 1.2rem;
+    & h2 {
+      font-size: clamp(1.05rem, 2cqw, 1.35rem);
+    }
+    & h2 small {
+      margin-left: 0.45rem;
+      color: var(--moon);
+      font-size: 0.7rem;
+    }
+  }
+  [data-night-status]:not(:empty) {
+    padding: 2rem 0;
+  }
+  .night-graphic {
+    display: grid;
+    grid-template-columns: clamp(7.5rem, 15cqw, 10rem) minmax(12rem, 20cqw) minmax(0, 1fr);
+    gap: clamp(1rem, 2cqw, 2.4rem);
+    padding: 0.75rem 1.15rem 0.75rem 0;
+    border-block: var(--hairline);
+    background: linear-gradient(90deg, transparent, var(--shade) 40%, var(--shade));
+    align-items: center;
+  }
+  .locator-map {
+    position: relative;
+  }
+  .locator-link,
+  .lunar-locator {
+    width: 100%;
+    display: block;
+  }
+  .locator-link:is(:active, :focus-visible) .lunar-locator {
+    filter: brightness(1.1);
+  }
+  .locator-pin {
+    position: absolute;
+    width: 24%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    &:is(:active, :focus-visible) {
+      outline: 1px solid #fc9057;
+    }
+  }
+  .selected-shot {
+    display: grid;
+    gap: 0.16rem;
+    overflow-wrap: anywhere;
+    & span {
+      font: 1.03rem/1.35 var(--font-display);
+      letter-spacing: 0.04em;
+    }
+    & strong {
+      font: clamp(1.4rem, 3cqw, 2rem)/1.3 var(--font-display);
+      color: var(--moon);
+      margin-bottom: 0.16rem;
+    }
+    & small {
+      font-size: 0.77rem;
+      line-height: 1.55;
+      text-wrap: balance;
+    }
+  }
+  .track {
+    & > div:first-child {
+      gap: 0.4rem;
+    }
+    & small {
+      font-size: 0.76rem;
+    }
+    .curve {
+      position: relative;
+      margin: 0.65rem 0.25rem 1.65rem 2rem;
+      height: clamp(4.5rem, 8cqw, 5.5rem);
+    }
+    & svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    & path,
+    & polyline {
+      vector-effect: non-scaling-stroke;
+    }
+    .midnight {
+      stroke: var(--color-line-strong);
+    }
+    .wide-name {
+      font-weight: 400;
+    }
+    .track-key {
+      color: var(--moon);
+    }
+    .track-key::before {
+      content: '';
+      display: inline-block;
+      width: 0.85rem;
+      height: 0.6rem;
+      margin-right: 0.4rem;
+      background: var(--moon);
+      opacity: 0.32;
+    }
+    .below {
+      left: 50%;
+      top: 28%;
+      font-size: 0.8rem;
+    }
+    & span {
+      position: absolute;
+      color: var(--color-muted);
+      font-size: 0.67rem;
+      white-space: nowrap;
+      transform: translateX(-50%);
+      top: calc(100% + 0.35rem);
+    }
+    .scale {
+      right: calc(100% + 0.5rem);
+      transform: translateY(-50%);
+      &:nth-of-type(1) {
+        top: 0;
+      }
+      &:nth-of-type(2) {
+        top: 50%;
+      }
+      &:nth-of-type(3) {
+        top: 100%;
+      }
+    }
+    .best-dot {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--moon);
+      box-shadow: 0 0 0 2px var(--color-base);
+      transform: translate(-50%, -50%);
+    }
+  }
+  .night-filters {
+    padding: 0.8rem 0;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    & input,
+    & select {
+      font-size: 0.8rem;
+    }
+    & input {
+      width: clamp(8.5rem, 16cqw, 11rem);
+    }
+  }
+  .night-search {
+    gap: 0.95rem;
+  }
+  [data-dark] span {
+    display: inline-block;
+  }
+  .night-group:not([data-current]),
+  .night-group h3 {
+    display: none;
+  }
+  .night-tabs {
+    padding-block: 0.2rem;
+    border-bottom: var(--hairline);
+    @media (height < 40rem) {
+      position: sticky;
+      top: env(safe-area-inset-top, 0px);
+      background: var(--color-base);
+      z-index: 1;
+    }
+    & button {
+      white-space: nowrap;
+      min-height: 44px;
+    }
+    & button[data-kind][aria-pressed='true'] {
+      text-decoration: none;
+    }
+  }
+  .night-tabs [aria-pressed='true'] > span:not([data-count]),
+  .night-group[data-current] h3 > span {
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-underline-offset: 0.48rem;
+  }
+  [data-count] {
+    color: var(--color-accent);
+    font: 0.8em var(--font-body);
+    margin-left: 0.4em;
+  }
+  .night-list {
+    container-type: inline-size;
+    background: var(--shade);
+    &:not(:empty) {
+      border-bottom: var(--hairline);
+    }
+  }
+  .shot-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 8rem 13rem 5rem 8rem 1.4rem;
+    gap: 0.65rem;
+    width: 100%;
+    text-align: left;
+    align-items: center;
+    padding: 0.78rem 0.75rem;
+    font-size: 0.88rem;
+    border-top: var(--hairline);
+  }
+  .shot-labels {
+    font-size: 0.76rem;
+    color: var(--color-muted);
+    padding-block: 0.62rem;
+    letter-spacing: 0.05em;
+  }
+  .shot {
+    &[data-selected] {
+      background: var(--color-soft);
+      box-shadow: inset 2px 0 var(--color-accent);
+    }
+    & button:active {
+      background: var(--color-soft);
+      color: var(--color-text);
+    }
+    .shot-name {
+      font: 1.03rem/1.4 var(--font-display);
+      color: var(--color-text);
+      letter-spacing: 0.03em;
+      overflow-wrap: anywhere;
+    }
+    .shot-name small {
+      display: block;
+      letter-spacing: 0;
+      font: 0.77rem/1.5 var(--font-body);
+      margin-top: 0.08rem;
+      word-break: keep-all;
+    }
+    .solar-stage {
+      margin-left: 0.35rem;
+      font: 0.73rem/1.5 var(--font-body);
+      letter-spacing: 0;
+      color: var(--color-muted);
+      white-space: nowrap;
+    }
+    .best-time {
+      font: 1.07rem/1.4 var(--font-display);
+      color: var(--moon);
+    }
+    .shot-window {
+      color: var(--color-text);
+      font-size: 0.83rem;
+    }
+    .fold {
+      font-size: 1.15rem;
+      text-align: center;
+    }
+    [aria-expanded='true'] .fold {
+      transform: rotate(180deg);
+    }
+  }
+  .shot-info {
+    padding: 0 0.75rem 1rem;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+    text-wrap: pretty;
+    & p + p {
+      margin-top: 0.18rem;
+    }
+    & dl {
+      margin: 0.4rem 0 0;
+      display: grid;
+      grid-template-columns: minmax(max-content, 0.9fr) minmax(0, 1.1fr);
+      gap: 0.22rem 0.65rem;
+      color: var(--color-muted);
+      font-size: 0.76rem;
+      line-height: 1.6;
+    }
+    & dt,
+    & dd {
+      display: inline;
+      margin: 0;
+    }
+    & dd {
+      color: var(--color-text);
+      white-space: nowrap;
+    }
+    & a {
+      color: var(--color-accent);
+      text-decoration: underline;
+      text-decoration-color: var(--color-line-strong);
+      text-underline-offset: 0.2em;
+    }
+  }
+  @media (hover: hover) {
+    .locator-link:hover .lunar-locator {
+      filter: brightness(1.1);
+    }
+    .locator-pin:hover {
+      outline: 1px solid #fc9057;
+    }
+    .shot button:hover {
+      background: var(--color-soft);
+      color: var(--color-text);
+    }
+    .shot-info a:hover {
+      color: var(--color-accent-hover);
+    }
+  }
+  .more-shots {
+    width: 100%;
+    color: var(--color-accent);
+    padding-block: 1rem;
+    font-size: 0.83rem;
+  }
+  .night-note {
+    margin-top: 0.9rem;
+    max-width: 60rem;
+    font-size: 0.76rem;
+  }
+  @media (orientation: landscape) and (min-height: 34rem) {
+    @container calendar (min-width: 48rem) {
+      .night-focus {
+        display: block;
+        grid-row: 1;
+        position: static;
+        background: none;
+        z-index: auto;
+      }
+      .night-tabs,
+      .night-group .shot-labels {
+        display: none;
+      }
+      .night-groups {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(0.9rem, 2cqw, 2rem);
+        border-top: var(--hairline);
+      }
+      .night-group:not([data-current]) {
+        display: block;
+      }
+      .night-group h3 {
+        display: flex;
+        align-items: baseline;
+        font: 1.05rem/1.4 var(--font-display);
+        padding: 0.95rem 0.55rem 0.7rem;
+      }
+      .night-scroll {
+        max-height: clamp(20rem, 52svh, 35rem);
+        overflow-y: auto;
+        scrollbar-gutter: stable;
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-line-strong) transparent;
+      }
+      .night-list .empty {
+        padding: 1.2rem 0.55rem;
+      }
+      .shot .shot-row {
+        padding-block: 0.65rem;
+      }
+    }
+  }
+  @container (max-width: 52rem) {
+    .track-key {
+      display: none;
+    }
+    .shot-row {
+      grid-template-columns: minmax(0, 1fr) 6.3rem 10rem 4.6rem 6.5rem 1rem;
+      gap: 0.4rem;
+      font-size: 0.79rem;
+    }
+    .night-graphic {
+      grid-template-columns: 6.5rem 10rem minmax(0, 1fr);
+    }
+    .night-tabs {
+      gap: 1rem;
+    }
+  }
+  @container (max-width: 42rem) {
+    .night-graphic {
+      grid-template-columns: clamp(5.5rem, 32cqw, 8.5rem) minmax(0, 1fr);
+      gap: 0.8rem 1rem;
+      padding: 0.8rem 0 0;
+      background: var(--shade);
+    }
+    .track {
+      grid-column: 1/-1;
+      margin: 0 0.7rem 0.45rem;
+    }
+    .night-heading {
+      padding: 0.75rem 0;
+      gap: 0.3rem;
+    }
+    .night-nav {
+      order: 1;
+      width: 100%;
+      justify-content: space-between;
+    }
+    .night-conditions {
+      width: 100%;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
+    .night-conditions select {
+      flex-shrink: 0;
+    }
+    .night-conditions small {
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+    .selected-shot small {
+      font-size: 0.78rem;
+    }
+    .night-search {
+      width: 100%;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0.75rem;
+    }
+    .night-search input {
+      width: 100%;
+    }
+    .night-tabs {
+      justify-content: space-between;
+      width: 100%;
+      gap: 0.45rem;
+      & button {
+        font-size: 0.9rem;
+        flex: 1 1 auto;
+      }
+    }
+    .shot-row {
+      grid-template-columns: minmax(0, 1fr) auto 1rem;
+      gap: 0.24rem 0.5rem;
+      padding: 0.8rem 0.55rem;
+    }
+    .shot-labels {
+      display: none;
+    }
+    .shot .shot-name {
+      font-size: 0.96rem;
+    }
+    .shot .shot-name small {
+      font-size: 0.71rem;
+    }
+    .shot .best-time {
+      text-align: right;
+      font-size: 1rem;
+    }
+    .shot-window {
+      grid-column: 1/-1;
+    }
+    .shot .shot-window {
+      font-size: 0.78rem;
+    }
+    .shot-alt::before {
+      content: '月球高度角 ';
+    }
+    .shot-light {
+      grid-column: 2/-1;
+      text-align: right;
+    }
+    [data-group='relief'] .shot-light::before {
+      content: '太阳高度角 ';
+    }
+    [data-group='limb'] .shot-light::before {
+      content: '距月缘 ';
+    }
+    [data-group='light'] .shot-light::before {
+      content: '余经度 ';
+    }
+    .fold {
+      grid-row: 1;
+      grid-column: 3;
+    }
+    .shot-info {
+      padding-inline: 0.6rem;
+    }
+    .shot-info p {
+      font-size: 0.76rem;
+    }
+  }
+  /* Wide cards fit the full observing window and both readings on one line. */
+  @container (21rem <= width <= 42rem) {
+    .shot .shot-row {
+      grid-template-columns: minmax(0, 1fr) 6.2rem 5.1rem 1rem;
+      gap: 0.38rem 0.24rem;
+    }
+    .shot .shot-name {
+      grid-column: 1/3;
+    }
+    .shot .fold {
+      grid-column: 4;
+    }
+    .shot-window {
+      grid-column: 1;
+    }
+    .shot-alt,
+    .shot-light {
+      font-size: 0.75rem;
+    }
+    .shot-alt {
+      text-align: right;
+    }
+    .shot-light {
+      grid-column: 3/-1;
+    }
+  }
+  @container (width < 21rem) {
+    .shot .shot-name {
+      display: contents;
+    }
+    .shot .shot-name small {
+      grid-row: 2;
+      grid-column: 1/-1;
+      margin-top: -0.12rem;
+    }
+    .shot-info dl {
+      grid-template-columns: 1fr;
+    }
+    .shot-info dl > div {
+      display: flex;
+      justify-content: space-between;
+    }
+  }
+  @container (width > 42rem) {
+    .shot-info dl {
+      grid-template-columns: repeat(2, minmax(max-content, 0.9fr) minmax(0, 1.1fr));
+    }
+  }
+  @container (max-width: 28rem) {
+    .short-name {
+      display: inline;
+    }
+    .wide-name {
+      display: none;
+    }
+    .night-heading {
+      padding: 0.6rem 0 0.4rem;
+      gap: 0.22rem;
+    }
+    .night-graphic {
+      padding-top: 0.55rem;
+      gap: 0.4rem 0.8rem;
+    }
+    [data-archive] {
+      font-size: 0.85rem;
+    }
+    .night-filters {
+      padding-block: 0.4rem;
+      gap: 0.36rem;
+    }
+    .night-tabs {
+      gap: 0.22rem;
+    }
+    .track small {
+      font-size: 0.68rem;
+    }
+    .track .curve {
+      margin-left: 1.55rem;
+      margin-right: 0.45rem;
+      height: 3.75rem;
+    }
+    .track span {
+      font-size: 0.6rem;
+    }
+    .night-heading h2 {
+      font-size: 1rem;
+    }
+  }
+  @container (max-width: 20rem) {
+    .night-tabs button,
+    .night-conditions small {
+      font-size: 0.78rem;
+    }
+  }
+  @container (max-width: 17rem) {
+    .night-conditions {
+      flex-wrap: wrap;
+    }
+  }
+  @media (orientation: landscape) and (height < 34rem) {
+    @container calendar (34rem <= width <= 42rem) {
+      .night-graphic {
+        grid-template-columns: 5rem 10rem minmax(0, 1fr);
+        gap: 0.65rem;
+        padding-block: 0.5rem;
+      }
+      .track {
+        grid-column: auto;
+        margin-block: 0;
+      }
+      .track .curve {
+        height: 3.5rem;
+      }
+    }
+  }
+  @media (any-pointer: coarse), (orientation: portrait), (max-width: 700px) {
+    .night-nav button {
+      width: 44px;
+    }
+    .night-nav input {
+      width: 10rem;
+    }
+    .night-filters :is(input, select),
+    .night-nav input {
+      font-size: 1rem;
+    }
+    .shot .shot-name small,
+    .shot-info p,
+    .shot-info dl {
+      font-size: 0.82rem;
+    }
+    .shot-info a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding-inline: 0.25rem;
+    }
+  }
+}

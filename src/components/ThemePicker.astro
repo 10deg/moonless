@@ -11,7 +11,18 @@ import { t } from '../i18n';
   data-auto={t('theme.auto')}
   aria-label={t('theme.toRain')}
 >
+  <svg class="moon" viewBox="0 0 22 22" aria-hidden="true">
+    <circle
+      cx="11"
+      cy="11"
+      r="9"
+      fill="var(--color-base)"
+      stroke="currentColor"
+      stroke-opacity="0.6"></circle>
+    <path fill="currentColor"></path>
+  </svg>
   <svg
+    class="rain"
     viewBox="0 0 24 24"
     aria-hidden="true"
     fill="none"
@@ -20,15 +31,13 @@ import { t } from '../i18n';
     stroke-linecap="round"
     stroke-linejoin="round"
   >
-    <path class="moon" d="M20.7 14.25A9 9 0 0 1 9.75 3.3 9 9 0 1 0 20.7 14.25Z"></path>
-    <g class="rain">
-      <path d="M5.6 15a4 4 0 0 1 .25-7.97A5.75 5.75 0 0 1 17.06 8h.44a3.5 3.5 0 0 1 .86 6.9"></path>
-      <path d="m9.3 13.5-1.5 4m5.2-2-1.8 5m5-7-1.5 4"></path>
-    </g>
+    <path d="M5.6 15a4 4 0 0 1 .25-7.97A5.75 5.75 0 0 1 17.06 8h.44a3.5 3.5 0 0 1 .86 6.9"></path>
+    <path d="m9.3 13.5-1.5 4m5.2-2-1.8 5m5-7-1.5 4"></path>
   </svg>
 </button>
 
 <script>
+  import { moonPhase, phasePath } from '../lib/moon-phase';
   import {
     maxAge,
     refreshInterval,
@@ -64,6 +73,14 @@ import { t } from '../i18n';
 
   const independent = () => document.documentElement.hasAttribute('data-independent-sky');
   let localTheme: Theme = 'stars';
+
+  function updateMoon() {
+    if (document.hidden) return;
+    const { illum, waning } = moonPhase(Date.now());
+    document
+      .querySelector('[data-background] .moon path')
+      ?.setAttribute('d', phasePath(illum, waning));
+  }
 
   function render() {
     const theme = independent() ? localTheme : (override ?? weather?.theme ?? 'stars');
@@ -138,14 +155,20 @@ import { t } from '../i18n';
   });
   document.addEventListener('astro:after-swap', () => {
     localTheme = 'stars';
+    updateMoon();
     render();
     void refresh();
   });
-  document.addEventListener('visibilitychange', refresh);
+  document.addEventListener('visibilitychange', () => {
+    updateMoon();
+    void refresh();
+  });
   window.addEventListener('online', () => {
     retryAt = 0;
     void refresh();
   });
+  window.setInterval(updateMoon, 30 * 60_000);
+  updateMoon();
   render();
   void refresh();
 </script>

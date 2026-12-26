@@ -1,6 +1,7 @@
 dist/
 node_modules/
 package-lock.json
+src/data/nights/
 
 # prettier-plugin-astro cannot parse a <style> whose children are a JSX
 # expression, which is the only way to write scoped CSS inside `{enabled && …}`.
