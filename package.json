@@ -10,7 +10,7 @@
     "build": "astro build",
     "postbuild": "pagefind --site dist",
     "preview": "astro preview",
-    "check": "astro check",
+    "check": "astro sync && tsc --noEmit && npm run check --workspace @moonless/astro-check",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "astro": "astro"
@@ -28,7 +28,6 @@
     "reading-time": "^1.5.0"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.12",
     "@fontsource/fraunces": "^5.3.0",
     "pagefind": "^1.6.0",
     "prettier": "^3.9.10",
@@ -36,5 +35,8 @@
     "satori": "^0.63.2",
     "sharp": "^0.35.5",
     "typescript": "^7.0.2"
-  }
+  },
+  "workspaces": [
+    "tools/astro-check"
+  ]
 }

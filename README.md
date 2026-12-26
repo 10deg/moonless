@@ -2,6 +2,8 @@
 
 个人网站项目。
 
+使用 `npm ci` 安装依赖，运行 `npm run check` 检查类型。项目使用 TypeScript 7。由于 `@astrojs/check` 0.9.12 仅支持 TypeScript 5 和 6，`tools/astro-check` 工作区另用 TypeScript 6 检查 Astro 模板。
+
 ## 月象日历
 
 从 Works 页的 LunarLight 分支可以打开 [2027 月象日历](https://10deg.github.io/moonless/works/moon-2027/) 和 [2026 月象日历](https://10deg.github.io/moonless/works/moon-2026/)。日历按北京时间列出北纬 30°、东经 120°、海拔 0 米的月亮天象，支持地心和站心筛选。打开或重置时默认选中当天，若当天不在所选年份内，则选中该年 1 月 1 日。日历默认显示晴夜，背景独立于网站其他页面，可切换亮色与纯色背景。
