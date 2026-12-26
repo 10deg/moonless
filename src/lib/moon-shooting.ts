@@ -105,7 +105,7 @@ function searchText(shot: Shot) {
 }
 
 export function setupShooting(root: HTMLElement, events: Forecast[]) {
-  const months = import.meta.glob<Record<string, Night>>('../data/nights/2027-*.json', {
+  const months = import.meta.glob<Record<string, Night>>('../data/nights/20*-*.json', {
     import: 'default',
   });
   const catalogues = import.meta.glob<Catalogue>('../data/nights/catalogue.json', {

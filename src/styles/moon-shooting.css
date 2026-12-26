@@ -616,12 +616,6 @@ moon-calendar {
       grid-template-columns: repeat(2, minmax(max-content, 0.9fr) minmax(0, 1.1fr));
     }
   }
-  @container calendar (max-width: 36rem) {
-    /* Keep the full catalogue name visible even when both selects need a row each. */
-    .tools:has([name='surface']:not([hidden])) select {
-      flex: 1 0 auto;
-    }
-  }
   @container (max-width: 28rem) {
     .list:has(.archive-note) .caption h2 {
       font-size: clamp(1rem, 5cqw, 1.25rem);
@@ -690,12 +684,16 @@ moon-calendar {
       }
     }
   }
-  @media (any-pointer: coarse), (orientation: portrait), (max-width: 700px) {
+  @media (any-pointer: coarse),
+    (orientation: portrait),
+    (max-width: 700px),
+    (max-width: 960px) and (max-height: 535px) {
     .night-nav button {
       width: 44px;
     }
     .night-nav input {
       width: 10rem;
+      padding-block: 0;
     }
     .night-filters :is(input, select),
     .night-nav input {

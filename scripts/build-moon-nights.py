@@ -40,7 +40,7 @@ def save(name, value):
 def track(day):
     midnight = datetime.fromisoformat(day).replace(tzinfo=TZ)
     samples = []
-    # Search well beyond both civil twilight crossings, including Jan 1, 2028.
+    # Include the following morning even on December 31.
     for minute in range(16 * 60, 32 * 60 + 1, STEP):
         et = to_et(midnight + timedelta(minutes=minute))
         if frames.earth_fixed_frame(et) != 'ITRF93':
@@ -77,7 +77,7 @@ def catalogue(root, max_offset):
         group = annotations.feature_class(f.kind, f.diameter_km)
         if group not in RELIEF or not 15 <= f.diameter_km <= 300:
             continue
-        # Drop only points beyond even the most favourable libration of this year.
+        # Drop only points beyond the most favourable libration of all calendars.
         if frames.moon_fixed_unit_vector(f.lat_deg, f.lon_deg)[0] < -math.sin(max_offset):
             continue
         lo, hi = observing_solar_altitudes(f.diameter_km)
@@ -119,19 +119,22 @@ def main():
         str(eop / 'earth_2026_260806_2126_predict.bpc'),
         str(eop / 'earth_000101_270320_261222.bpc'),
     ])
-    forecast = json.loads((DATA / 'moon-2027.json').read_text(encoding='utf8'))
     max_offset = 0
-    for month in range(1, 13):
-        key = f'2027-{month:02}'
-        nights = {day: track(day) for day in forecast['days'] if day.startswith(key)}
-        max_offset = max(max_offset, *(math.acos(frames.moon_fixed_unit_vector(s[6], s[5])[0])
-                                        for night in nights.values() for s in night['sky']))
-        save(key, nights)
-        print(key, len(nights), 'nights', flush=True)
+    titles = set()
+    for path in sorted(DATA.glob('moon-[0-9][0-9][0-9][0-9].json')):
+        forecast = json.loads(path.read_text(encoding='utf8'))
+        titles.update(row['title'] for row in forecast['rows']
+                      if row['cat'] == 'Clair-Obscur Events')
+        for month in range(1, 13):
+            key = f'{path.stem[5:]}-{month:02}'
+            nights = {day: track(day) for day in forecast['days'] if day.startswith(key)}
+            max_offset = max(max_offset, *(math.acos(frames.moon_fixed_unit_vector(s[6], s[5])[0])
+                                            for night in nights.values() for s in night['sky']))
+            save(key, nights)
+            print(key, len(nights), 'nights', flush=True)
     data = catalogue(root, max_offset)
-    for row in forecast['rows']:
-        if row['cat'] == 'Clair-Obscur Events':
-            assert data['anchors'].get(row['title']), row['title']
+    for title in titles:
+        assert data['anchors'].get(title), title
     save('catalogue', data)
     print(len(data['relief']), 'landforms,', len(data['limb']), 'limb targets')
 

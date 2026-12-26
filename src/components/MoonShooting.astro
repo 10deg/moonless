@@ -1,6 +1,10 @@
 ---
-import { archiveTitle, clairObscur } from '../lib/moon-labels';
+import { archiveTitle, clairObscur, recommendationTitle } from '../lib/moon-labels';
 
+interface Props {
+  year: string;
+}
+const { year } = Astro.props;
 const groups = [
   { kind: 'relief', name: '阴影带' },
   { kind: 'limb', name: '天平动目标' },
@@ -8,12 +12,12 @@ const groups = [
 ];
 ---
 
-<section id="shoot" class="night-plan" hidden data-pagefind-ignore aria-label="摄影目标推荐">
+<section id="shoot" class="night-plan" hidden data-pagefind-ignore aria-labelledby="shoot-title">
   <div class="night-heading">
-    <h2>摄影目标推荐</h2>
+    <h2 id="shoot-title">{recommendationTitle}</h2>
     <div class="night-nav">
       <button data-shift="-1" aria-label="前一晚">‹</button>
-      <input type="date" min="2027-01-01" max="2027-12-31" aria-label="拍摄开始日期" />
+      <input type="date" min={`${year}-01-01`} max={`${year}-12-31`} aria-label="拍摄开始日期" />
       <button data-shift="1" aria-label="后一晚">›</button>
     </div>
     <button data-archive title={archiveTitle}>
@@ -51,7 +55,7 @@ const groups = [
     </div>
     <div class="night-focus">
       <div class="night-graphic"></div>
-      <div class="night-tabs" role="group" aria-label="摄影目标分类">
+      <div class="night-tabs" role="group" aria-label="摄影/目视目标分类">
         {
           groups.map(({ kind, name }) => (
             <button

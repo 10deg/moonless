@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const read = (name) =>
   JSON.parse(readFileSync(new URL('../src/data/' + name + '.json', import.meta.url), 'utf8'));
 const { targets, places } = read('lunar-places');
-const { rows } = read('moon-2027');
+const rows = [...read('moon-2026').rows, ...read('moon-2027').rows];
 
 test('every lunar effect and libration target links to known lunar positions', () => {
   const seen = new Set();

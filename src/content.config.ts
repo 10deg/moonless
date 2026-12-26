@@ -14,6 +14,7 @@ const home = defineCollection({
   }),
 });
 
+const workLink = z.union([z.url(), z.string().regex(/^\/[\w-]+(?:\/[\w-]+)*\/$/)]);
 const works = defineCollection({
   loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/works' }),
   schema: ({ image }) =>
@@ -25,8 +26,11 @@ const works = defineCollection({
       parents: z.array(z.string().trim().min(1)).default([]),
       relation: z.enum(['branch', 'derived']).default('derived'),
       peers: z.array(z.string().trim().min(1)).default([]),
-      link: z.union([z.url(), z.string().regex(/^\/[\w-]+(?:\/[\w-]+)*\/$/)]).optional(),
+      link: workLink.optional(),
       linkLabel: z.string().trim().min(1).optional(),
+      additionalLinks: z
+        .array(z.object({ href: workLink, label: z.string().trim().min(1) }))
+        .default([]),
       repo: z.url(),
       thumbnail: z.union([image(), z.array(image()).length(4)]).optional(),
       order: z.number().optional(),

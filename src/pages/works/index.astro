@@ -19,7 +19,7 @@ const nodes = works.flatMap((entry) => {
     relation: entry.data.relation,
     parents: [...new Set(entry.data.parents)].filter((id) => !drafts.has(id)),
     peers: [...new Set(entry.data.peers)].filter((id) => !drafts.has(id)),
-    href: entry.data.repo,
+    links: [{ href: entry.data.repo, label: entry.data.title }],
     isPage: false,
   };
   const { link, linkLabel } = entry.data;
@@ -32,7 +32,9 @@ const nodes = works.flatMap((entry) => {
       relation: 'derived' as const,
       parents: [entry.id],
       peers: [],
-      href: link.startsWith('/') ? withBase(link) : link,
+      links: [{ href: link, label: linkLabel }, ...entry.data.additionalLinks].map(
+        ({ href, label }) => ({ href: href.startsWith('/') ? withBase(href) : href, label }),
+      ),
       isPage: true,
     },
   ];
@@ -87,29 +89,29 @@ for (const row of rows) {
         {
           rows.map((row) => (
             <div class="level" data-side={row.length === 1 ? sides.get(row[0].id) : undefined}>
-              {row.map(({ id, entry, parents, peers, relation, isPage, href }) => (
+              {row.map(({ id, entry, parents, peers, relation, isPage, links }) => (
                 <article
                   data-project={id}
                   data-relation={parents.length ? relation : undefined}
                   data-parents={JSON.stringify(parents)}
                   data-peers={JSON.stringify(peers)}
                 >
-                  <a
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${entry.data.title} · ${isPage ? entry.data.linkLabel : 'GitHub'}`}
-                    title={href}
-                  >
-                    {!isPage && (
-                      <div class="preview">
-                        <WorkCover entry={entry} />
-                      </div>
-                    )}
-                    <h2 class:list={{ published: isPage }}>
-                      {isPage ? entry.data.linkLabel : entry.data.title}
-                    </h2>
-                  </a>
+                  {links.map(({ href, label }) => (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${entry.data.title} · ${isPage ? label : 'GitHub'}`}
+                      title={href}
+                    >
+                      {!isPage && (
+                        <div class="preview">
+                          <WorkCover entry={entry} />
+                        </div>
+                      )}
+                      <h2 class:list={{ published: isPage }}>{label}</h2>
+                    </a>
+                  ))}
                   {parents.length > 0 && (
                     <span class="visually-hidden">
                       {t(relation === 'branch' ? 'works.branch' : 'works.parents')}{' '}
@@ -293,6 +295,8 @@ for (const row of rows) {
   .published {
     font: 0.875rem/1.6 var(--font-body);
     padding-block: 0.5rem;
+    min-height: 44px;
+    align-content: center;
     letter-spacing: 0.04em;
   }
   h2 {

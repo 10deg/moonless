@@ -1,23 +1,44 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import MoonShooting from '../../components/MoonShooting.astro';
-import forecast from '../../data/moon-2027.json';
-import { archiveTitle, categories, clairObscur, forecastLabels } from '../../lib/moon-labels';
+import moon2026 from '../../data/moon-2026.json';
+import moon2027 from '../../data/moon-2027.json';
+import type { CalendarData } from '../../lib/moon-calendar';
+import { newYearMorning } from '../../lib/lunar-night';
+import {
+  archiveTitle,
+  categories,
+  clairObscur,
+  forecastLabels,
+  recommendationTitle,
+} from '../../lib/moon-labels';
 import '../../styles/moon-calendar.css';
 import '../../styles/moon-shooting.css';
+
+export function getStaticPaths() {
+  const calendars: Record<string, CalendarData> = { 2026: moon2026, 2027: moon2027 };
+  return Object.entries(calendars).map(([year, forecast]) => {
+    const next = calendars[String(Number(year) + 1)];
+    const followingMorning = newYearMorning(year, next?.rows ?? []);
+    return { params: { year }, props: { forecast, followingMorning } };
+  });
+}
+
+const { year } = Astro.params;
+const { forecast, followingMorning } = Astro.props;
 const title = '月象日历';
-const calendar = { days: forecast.days, rows: forecast.rows.map(forecastLabels) };
+const calendar = { days: forecast.days, rows: forecast.rows.map(forecastLabels), followingMorning };
 ---
 
 <BaseLayout
   independentSky
-  title={`2027 ${title}`}
-  description="北纬 30°、东经 120° 的月亮天象预报和摄影目标推荐，按北京时间列出每晚的阴影带地貌、天平动目标和 Clair-Obscur Events。"
+  title={`${year} ${title}`}
+  description={`北纬 30°、东经 120° 的月亮天象预报和${recommendationTitle}，按北京时间列出每晚的阴影带地貌、天平动目标和 ${clairObscur}。`}
 >
   <moon-calendar class="section">
     <header>
       <div>
-        <h1><span>2027</span> {title}</h1>
+        <h1><span>{year}</span> {title}</h1>
         <p>30° N　120° E　·　0 m　·　北京时间 UTC+8</p>
       </div>
       <div class="appearance">
@@ -59,7 +80,7 @@ const calendar = { days: forecast.days, rows: forecast.rows.map(forecastLabels) 
         <button data-view="year">全年清单</button>
         <button data-view="overview">年度概览</button>
       </div>
-      <button data-return-night hidden>返回摄影目标推荐</button>
+      <button data-return-night hidden>返回{recommendationTitle}</button>
       <select aria-label="项目" name="category">
         <option value="">全部项目</option>
         {Object.entries(categories).map(([key, label]) => <option value={key}>{label}</option>)}
@@ -84,16 +105,21 @@ const calendar = { days: forecast.days, rows: forecast.rows.map(forecastLabels) 
       }
     </nav>
     <div class="results" data-pagefind-ignore></div>
-    <MoonShooting />
+    <MoonShooting year={year} />
     <noscript>请启用 JavaScript 查看月历。</noscript>
     <details class="notes">
       <summary>计算方法与数据来源</summary>
       <p>
-        预报使用北京时间。月历会在跨日事件涉及的每一天列出该事件，全年清单只计一次。月历中的月相图和照明率按当天正午从地心看到的月相计算。事件预报未按观测地点的可见性筛选。
+        预报使用北京时间。月历会在跨日事件涉及的每一天列出该事件。每日事件中的 {clairObscur}
+        包括白天和夜间的预报，全年记录见「{
+          archiveTitle
+        }」。月历中的月相图和照明率按当天正午从地心看到的月相计算。事件预报未按观测地点的可见性筛选。
       </p>
       <p>
         地心数据以地球中心为观测点，站心数据以北纬 30°、东经 120°、海拔 0
-        米的观测站为观测点。地月距离分别从地心或观测站量到月心。「摄影目标推荐」使用站心数据。月升和月落的计算考虑了月球边缘和大气折射，事件详情中的月球高度角不含大气折射。
+        米的观测站为观测点。地月距离分别从地心或观测站量到月心。「{
+          recommendationTitle
+        }」使用站心数据。月升和月落的计算考虑了月球边缘和大气折射，事件详情中的月球高度角不含大气折射。
       </p>
       <p>
         朔月、上弦月、满月和下弦月的时刻按地心计算。日历分别列出各月相的最大和最小视直径，也列出全年所有时刻中的最大值和最小值。超级月亮和最小月亮分别指地月距离不超过
@@ -109,7 +135,7 @@ const calendar = { days: forecast.days, rows: forecast.rows.map(forecastLabels) 
         25%。Cheshire Moon 以月心高度角 0.125° 为准。
       </p>
       <p>
-        摄影目标推荐覆盖所选日期的傍晚至次日清晨。观测站的太阳高度角须不超过
+        「{recommendationTitle}」覆盖所选日期的傍晚至次日清晨。观测站的太阳高度角须不超过
         −6°，月球高度角须达到所选下限，且从观测站能看到目标中心。每 5
         分钟计算一次，拍摄时段的起止时间和推荐时刻都取自这些计算结果。只列出一个时间表示仅有一次采样符合条件。计算把月球视为球体，未考虑天气、视宁度、地平线附近的遮挡和月面地形投下的阴影。
       </p>
@@ -135,16 +161,24 @@ const calendar = { days: forecast.days, rows: forecast.rows.map(forecastLabels) 
         月面示意图中，月球北极朝上，月面东侧在右。月海和风暴洋的轮廓来自 Tsukikage 收录的 IAU / USGS
         数据。
       </p>
-      <p>
-        2 月和 8 月的月食采用项目地影模型。7 月的极浅半影月食据 <a
-          href="https://eclipse.gsfc.nasa.gov/LEcat5/LE2001-2100.html">NASA GSFC 目录 09711</a
-        > 补录，按目录 ΔT 换算食甚，并据总时长对称估算起止，取整至分钟。
-      </p>
+      {
+        year === '2027' ? (
+          <p>
+            2 月和 8 月的月食采用项目地影模型。7 月的极浅半影月食据{' '}
+            <a href="https://eclipse.gsfc.nasa.gov/LEcat5/LE2001-2100.html">NASA GSFC 目录 09711</a>{' '}
+            补录，按目录 ΔT 换算食甚，并据总时长对称估算起止，取整至分钟。
+          </p>
+        ) : (
+          <p>月食采用 Tsukikage 的地影模型，起止时间为半影食始至半影食终。</p>
+        )
+      }
       <p>
         Tsukikage 1.8.3 · DE440s · MOON_ME · ITRF93。<a
           href="https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/">JPL NAIF 地球定向数据</a
-        >使用 2026 年 12 月 22 日版，至北京时间 2027 年 3 月 20 日 08:00，之后采用 2026 年 8
-        月版长期预测。时间显示到秒，实际精度受模型与采样间隔限制。
+        >使用 2026 年 12 月 22 日版{
+          year === '2027' &&
+            '，至北京时间 2027 年 3 月 20 日 08:00，之后采用 2026 年 8 月版长期预测'
+        }。时间显示到秒，实际精度受模型与采样间隔限制。
       </p>
     </details>
     <script

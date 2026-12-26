@@ -161,6 +161,13 @@
       "zh": "比格",
       "zoom": 6
     },
+    "Cannizzaro": {
+      "lon": -99.73,
+      "lat": 55.5,
+      "zoom": 6,
+      "iau": "1004",
+      "zh": "坎尼扎罗"
+    },
     "Cauchy": {
       "iau": "1081",
       "lat": 9.56,
@@ -629,6 +636,13 @@
       "zh": "诺伊迈尔",
       "zoom": 5
     },
+    "Omar Khayyam": {
+      "lon": -102.22,
+      "lat": 58.21,
+      "zoom": 5,
+      "iau": "4456",
+      "zh": "欧马尔·海亚姆"
+    },
     "Parrot": {
       "iau": "4594",
       "lat": -14.57,
@@ -663,6 +677,13 @@
       "lon": -9.38,
       "zh": "柏拉图",
       "zoom": 5
+    },
+    "Poczobutt": {
+      "lon": -99.23,
+      "lat": 57.27,
+      "zoom": 4,
+      "iau": "4770",
+      "zh": "波乔布特"
     },
     "Polybius K": {
       "iau": "12208",
@@ -925,7 +946,9 @@
     "博尔": ["Bohr"],
     "史密斯海": ["Mare Smythii"],
     "哈勃": ["Hubble"],
+    "坎尼扎罗": ["Cannizzaro"],
     "埃尔米特": ["Hermite"],
+    "奥马尔·海亚姆": ["Omar Khayyam"],
     "巴伊": ["Bailly"],
     "布利安生": ["Brianchon"],
     "布森戈": ["Boussingault"],
@@ -939,6 +962,7 @@
     "松德曼": ["Sundman J"],
     "比尔斯": ["Beals"],
     "毕达哥拉斯": ["Pythagoras"],
+    "波乔布特": ["Poczobutt"],
     "洛夫莱斯": ["Lovelace"],
     "洪堡": ["Humboldt"],
     "洪堡海": ["Mare Humboldtianum"],

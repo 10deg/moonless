@@ -462,7 +462,8 @@ moon-calendar {
     }
     .tools select {
       max-width: none;
-      flex: 1 1 auto;
+      /* Wrap the pair when a full event name needs its own row. */
+      flex: 1 0 auto;
     }
     .tools input {
       flex: 1 1 72%;
@@ -480,6 +481,9 @@ moon-calendar {
     .dates .phase {
       width: 0.9rem;
       height: 0.9rem;
+    }
+    .dates .feature.clair {
+      display: none;
     }
     .dates .feature,
     .dates .count {
@@ -526,22 +530,28 @@ moon-calendar {
       font-size: 0.65rem;
     }
     .months button,
-    .tools button,
-    .tools input,
-    .tools select {
+    .tools button {
       font-size: 0.78rem;
     }
   }
-  @media (any-pointer: coarse), (orientation: portrait), (max-width: 700px) {
+  @media (any-pointer: coarse),
+    (orientation: portrait),
+    (max-width: 700px),
+    (max-width: 960px) and (max-height: 535px) {
     :is(button, summary, select, input, a) {
       touch-action: manipulation;
     }
-    :is(button, summary, select, input) {
+    :is(button, summary) {
       min-height: 44px;
     }
-    .tools input,
-    .tools select {
+    /* Use the same border box for native controls in flex and grid rows. */
+    & select,
+    & input {
+      height: max(44px, 2.75rem);
+      margin: 0;
+      padding-block: 0;
       font-size: 1rem;
+      line-height: 1.25;
     }
     .tools button {
       min-width: 44px;
@@ -581,9 +591,6 @@ moon-calendar {
     }
     .tools input {
       flex: 1 1 65%;
-    }
-    .tools select {
-      flex: 1 1 42%;
     }
     .tools [data-return-night]:not([hidden]) {
       flex-basis: 100%;

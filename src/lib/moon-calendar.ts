@@ -1,6 +1,12 @@
 import { eventPoints, locations } from './lunar-places';
 import { moonPhase, phasePath } from './moon-phase';
-import { archiveTitle, categories } from './moon-labels';
+import {
+  archiveTitle,
+  categories,
+  clairObscur,
+  isDailyEvent,
+  recommendationTitle,
+} from './moon-labels';
 import { isSurfaceEvent } from './lunar-night';
 import { setupShooting } from './moon-shooting';
 
@@ -31,9 +37,10 @@ export type Forecast = {
   gi: number;
   si: number;
 };
-type CalendarData = {
+export type CalendarData = {
   rows: Forecast[];
   days: Record<string, Day>;
+  followingMorning?: Forecast[];
 };
 const date = (s: string) => s.slice(0, 10);
 const month = (s: string) => s.slice(5, 7);
@@ -51,6 +58,7 @@ const priority = [
   '行星合月',
   '极低照明率',
   'Cheshire Moon',
+  clairObscur,
 ];
 
 function phaseIcon(day: string, illum: number) {
@@ -104,7 +112,8 @@ function eventRow(r: Forecast, wide = false) {
     : single
       ? ''
       : referenceTime + ' ' + r.t.slice(same ? 11 : 5) + '　';
-  const tag = r.ref === '共同' ? '' : escapeText(r.ref);
+  const tag =
+    !wide && r.cat === clairObscur ? clairObscur : r.ref === '共同' ? '' : escapeText(r.ref);
   return `<article class="forecast">
   <h3>${heading} <small>${tag}</small></h3>
   <time datetime="${displayStart(r).replace(' ', 'T')}+08:00">${primary}</time>
@@ -137,7 +146,7 @@ function calendarGrid(data: CalendarData, rows: Forecast[], day: string) {
       return `<button data-date="${d}" aria-pressed="${d === day}" aria-label="${d}，${events.length} 条${title ? '，' + escapeText(title).replaceAll('"', '&quot;') : ''}">
     <span class="number">${Number(d.slice(8))}${phaseIcon(d, y.illum)}</span>
     <span class="lunar">${escapeText(y.lunar)}</span>
-    <span class="feature">${caption}</span>
+    <span class="feature${top?.cat === clairObscur ? ' clair' : ''}">${caption}</span>
     <span class="count">${events.length ? events.length + ' 条' : ''}</span>
    </button>`;
     })
@@ -159,14 +168,17 @@ function setup(root: HTMLElement) {
   const get = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const data: CalendarData = JSON.parse(get('script[type="application/json"]').textContent!);
   const events = data.rows.filter((r) => !isSurfaceEvent(r));
+  const daily = data.rows.filter(isDailyEvent);
   const surface = data.rows.filter(isSurfaceEvent);
   const panel = get('.night-plan');
-  const planner = setupShooting(panel, surface);
+  const planner = setupShooting(panel, surface.concat(data.followingMorning ?? []));
   const category = get<HTMLSelectElement>('[name=category]');
+  const dailyOption = new Option(clairObscur, clairObscur);
   const surfaceCategory = get<HTMLSelectElement>('[name=surface]');
   const origin = get<HTMLSelectElement>('[name=origin]');
   const query = get<HTMLInputElement>('.tools input[type=search]');
   const dateInput = get<HTMLInputElement>('.night-nav input');
+  const year = dateInput.min.slice(0, 4);
   const earlier = get<HTMLButtonElement>('[data-shift="-1"]');
   const later = get<HTMLButtonElement>('[data-shift="1"]');
   const archive = get('[data-archive]');
@@ -178,7 +190,7 @@ function setup(root: HTMLElement) {
   const views = root.querySelectorAll<HTMLButtonElement>('[data-view]');
   function defaultDay() {
     const today = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
-    return today in data.days ? today : '2027-01-01';
+    return today in data.days ? today : dateInput.min;
   }
   const params = new URLSearchParams(location.search);
   const selected = params.get('date') || '';
@@ -239,8 +251,13 @@ function setup(root: HTMLElement) {
       annual ? `搜索${archiveTitle}中的地貌、事件或日期` : '搜索全年事件或日期',
     );
     const search = query.value.trim().toLowerCase();
+    // Searching from the calendar opens the list. Keep its daily events searchable.
+    const includeDaily = view === 'month' || (view === 'year' && !!search);
+    if (includeDaily && !dailyOption.parentNode) category.add(dailyOption);
+    if (!includeDaily && !annual) dailyOption.remove();
     const filter = annual ? surfaceCategory.value : category.value;
-    const rows = (annual ? surface : events).filter(
+    const source = annual ? surface : includeDaily ? daily : events;
+    const rows = source.filter(
       (r) =>
         (!filter || r.cat === filter) &&
         (!origin.value || r.ref === origin.value || r.ref === '共同') &&
@@ -261,10 +278,11 @@ function setup(root: HTMLElement) {
             .includes(search)),
     );
     rows.sort((a, b) => displayStart(a).localeCompare(displayStart(b)));
-    const empty = `<p class="empty">${filter === '月掩行星' ? '按地心和站心计算，2027 年均无月掩行星。' : '没有符合条件的事件。'}</p>`;
+    const noOccultations = filter === '月掩行星' && !events.some((row) => row.cat === filter);
+    const empty = `<p class="empty">${noOccultations ? `按地心和站心计算，${year} 年均无月掩行星。` : '没有符合条件的事件。'}</p>`;
     if (view === 'year' || annual) {
       output.innerHTML = `<section class="list"><div class="caption"><h2>${annual ? archiveTitle : '全年清单'}</h2><small aria-live="polite">${rows.length} 条</small></div>
-    ${annual ? '<p class="archive-note">年表包含白天和月球在地平线以下的时段。请在「摄影目标推荐」中查看当晚适合拍摄的时段。</p>' : ''}
+    ${annual ? `<p class="archive-note">年表包含白天和月球在地平线以下的时段。请在「${recommendationTitle}」中查看当晚适合拍摄的时段。</p>` : ''}
     <div class="entries">${rows.map((r) => eventRow(r, true)).join('') || empty}</div></section>`;
       return;
     }
@@ -294,7 +312,9 @@ function setup(root: HTMLElement) {
       const candidate = Object.keys(data.days).find(
         (d) => month(d) === month(day) && rows.some((r) => overlaps(r, d)),
       );
-      day = candidate || (pick === 'first' && rows.length ? date(displayStart(rows[0])) : day);
+      // An event continuing from December can start outside this calendar.
+      const first = pick === 'first' && rows.length ? date(displayStart(rows[0])) : day;
+      day = candidate || (first < dateInput.min ? dateInput.min : first);
     }
     for (const btn of months.querySelectorAll('button'))
       btn.setAttribute('aria-pressed', String(month(day) === btn.dataset.month));
@@ -345,7 +365,7 @@ function setup(root: HTMLElement) {
   dateInput.onchange = changeNight;
   for (const btn of months.querySelectorAll('button'))
     btn.onclick = () => {
-      day = '2027-' + btn.dataset.month + '-01';
+      day = year + '-' + btn.dataset.month + '-01';
       render('month');
     };
   output.onclick = (e) => {

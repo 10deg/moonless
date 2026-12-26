@@ -60,6 +60,13 @@ const sin = (a: number) => Math.sin(a * rad);
 export const isSurfaceEvent = (row: Forecast) =>
   row.cat === '极端天平动' || row.cat === clairObscur;
 
+// December 31's track runs into January 1. Windows already underway before
+// midnight are present in both annual catalogues, so only add new starts.
+export function newYearMorning(year: string, rows: Forecast[]) {
+  const day = `${Number(year) + 1}-01-01`;
+  return rows.filter((row) => row.cat === clairObscur && row.s >= day && row.s < day + ' 08:00:00');
+}
+
 export function clockTime(minute: number) {
   const pair = (n: number) => String(n).padStart(2, '0');
   return (

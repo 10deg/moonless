@@ -1,19 +1,29 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { clockTime, isSurfaceEvent, planNight } from '../src/lib/lunar-night.ts';
+import { clockTime, isSurfaceEvent, newYearMorning, planNight } from '../src/lib/lunar-night.ts';
 import { nightGraphic } from '../src/lib/night-graphic.ts';
 import { compareRecommendations, shotDetails } from '../src/lib/moon-shooting.ts';
-import { archiveTitle, categories, clairObscur, forecastLabels } from '../src/lib/moon-labels.ts';
+import {
+  archiveTitle,
+  categories,
+  clairObscur,
+  forecastLabels,
+  isDailyEvent,
+  recommendationTitle,
+} from '../src/lib/moon-labels.ts';
 
 const read = (name) =>
   JSON.parse(readFileSync(new URL('../src/data/' + name + '.json', import.meta.url), 'utf8'));
+const previous = read('moon-2026');
 const { days, rows } = read('moon-2027');
 const catalogue = read('nights/catalogue');
 const surface = rows.filter(isSurfaceEvent);
 const nights = Object.assign(
   {},
-  ...Array.from({ length: 12 }, (_, i) => read('nights/2027-' + String(i + 1).padStart(2, '0'))),
+  ...[2026, 2027].flatMap((year) =>
+    Array.from({ length: 12 }, (_, i) => read(`nights/${year}-${String(i + 1).padStart(2, '0')}`)),
+  ),
 );
 const plan = (day, minimum = 15) => planNight(day, nights[day], catalogue, surface, minimum);
 const times = (day, shot) =>
@@ -31,8 +41,56 @@ test('the archive separates both families from ordinary calendar events without 
   }
 });
 
+test('daily events include Clair-Obscur Events and exclude both kinds of terrain targets', () => {
+  assert.equal(recommendationTitle, '摄影/目视目标推荐');
+  for (const list of [previous.rows, rows]) {
+    const daily = list.filter(isDailyEvent);
+    assert.deepEqual(
+      daily.filter(isSurfaceEvent),
+      list.filter((r) => r.cat === clairObscur),
+    );
+    assert.equal(daily.length, list.filter((r) => r.cat !== '极端天平动').length);
+  }
+  assert.equal(isDailyEvent({ cat: '阴影带' }), false);
+  const day = '2027-01-18';
+  const entries = rows.filter(
+    (r) => isDailyEvent(r) && r.s.slice(0, 10) <= day && r.e.slice(0, 10) >= day,
+  );
+  assert.equal(entries.length, 7);
+  assert.equal(entries.filter(isSurfaceEvent).length, 5);
+});
+
+test('the 2026 calendar has its own dates, eclipses and planetary occultations', () => {
+  assert.equal(Object.keys(previous.days).length, 365);
+  assert.equal(previous.days['2026-02-17'].lunar, '正月初一');
+  assert.deepEqual(
+    previous.rows.filter((r) => r.cat === '月食').map((r) => [r.t.slice(0, 10), r.title]),
+    [
+      ['2026-03-03', '月全食'],
+      ['2026-08-28', '月偏食'],
+    ],
+  );
+  assert.equal(previous.rows.filter((r) => r.cat === '月掩行星').length, 4);
+  for (const row of previous.rows) {
+    assert.ok(row.s <= row.t && row.t <= row.e && row.e >= '2026-01-01' && row.s < '2027-01-01');
+    if (row.cat === clairObscur) assert.ok(catalogue.anchors[row.title]?.length, row.title);
+  }
+});
+
+test('December 31 includes events starting on January 1 without adding them to the old year', () => {
+  const day = '2026-12-31';
+  const extra = newYearMorning('2026', rows);
+  const events = previous.rows.filter(isSurfaceEvent).concat(extra);
+  const shot = planNight(day, nights[day], catalogue, events, 15).find(
+    (s) => s.event?.title === "Gruithuisen's Lunar City",
+  );
+  assert.deepEqual(times(day, shot), ['次日 02:25', '次日 04:15', '次日 06:15']);
+  assert.ok(extra.includes(shot.event));
+  assert.ok(!previous.rows.some((r) => r.title === shot.event.title && r.s === shot.event.s));
+});
+
 test('calendar captions use the full terms without changing dates, locations or values', () => {
-  for (const row of rows) {
+  for (const row of [...previous.rows, ...rows]) {
     const { title, info, ...rest } = forecastLabels(row);
     assert.deepEqual({ ...rest, title: row.title, info: row.info }, row);
     if (isSurfaceEvent(row)) assert.equal(title, row.title);
@@ -64,7 +122,7 @@ test('the three kinds of targets distinguish angles at the observing site and on
 });
 
 test('each evening has one continuous dark track through the following morning, including New Year', () => {
-  assert.deepEqual(Object.keys(nights), Object.keys(days));
+  assert.deepEqual(Object.keys(nights), [...Object.keys(previous.days), ...Object.keys(days)]);
   for (const [day, n] of Object.entries(nights)) {
     assert.ok(n.first >= 16 * 60 && n.first < 24 * 60, day);
     assert.ok(n.first + (n.sky.length - 1) * catalogue.step > 28 * 60, day);
