@@ -1,5 +1,9 @@
 import type { Forecast } from './moon-calendar';
 
+// The catalogue name is also the display name, including on narrow screens.
+export const clairObscur = 'Clair-Obscur Events';
+export const archiveTitle = `天平动与 ${clairObscur} 年表`;
+
 // The catalogue uses the original category names as keys. Keep them stable for
 // filtering, and use the same wording for the menu, overview and search.
 export const categories: Record<string, string> = {

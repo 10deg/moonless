@@ -1,4 +1,5 @@
 import type { Forecast } from './moon-calendar';
+import { clairObscur } from './moon-labels.ts';
 
 export type SkySample = [
   altitude: number,
@@ -57,7 +58,7 @@ const angle = (sine: number) => Math.asin(Math.max(-1, Math.min(1, sine))) / rad
 const sin = (a: number) => Math.sin(a * rad);
 
 export const isSurfaceEvent = (row: Forecast) =>
-  row.cat === '极端天平动' || row.cat === 'Clair-Obscur Events';
+  row.cat === '极端天平动' || row.cat === clairObscur;
 
 export function clockTime(minute: number) {
   const pair = (n: number) => String(n).padStart(2, '0');
@@ -143,7 +144,7 @@ export function planNight(
     scan({ kind: 'limb', feature }, [direction(feature.lon, feature.lat)]);
   const stamp = (s: string) => Date.parse(s.replace(' ', 'T') + '+08:00');
   for (const event of events) {
-    if (event.cat !== 'Clair-Obscur Events') continue;
+    if (event.cat !== clairObscur) continue;
     const start = stamp(event.s),
       end = stamp(event.e);
     if (start > times[times.length - 1] || end < times[0]) continue;

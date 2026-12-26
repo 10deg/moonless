@@ -1,4 +1,6 @@
+import landmarkTiers from '../data/lunar-landmarks.json' with { type: 'json' };
 import type { Forecast } from './moon-calendar';
+import { clairObscur } from './moon-labels.ts';
 import { clockTime, planNight, rad, type Catalogue, type Night, type Shot } from './lunar-night.ts';
 import { locations, shotPoints } from './lunar-places.ts';
 import { nightGraphic } from './night-graphic.ts';
@@ -66,14 +68,32 @@ export function shotDetails(shot: Shot, night: Night) {
   return `${info}<dl>${data.map(([term, value]) => `<div><dt>${term}</dt> <dd>${value}</dd></div>`).join('')}</dl>`;
 }
 
-function rank(shot: Shot) {
-  if (shot.kind === 'light') return -shot.best;
-  if (shot.kind === 'limb') return shot.margin;
-  // Tsukikage's preferred landmarks first, then favour large, less foreshortened features.
-  return (
-    (shot.feature.priority ? 1000 : 0) +
-    Math.sqrt(shot.feature.km * Math.sin(shot.margin * rad)) * shot.score
-  );
+// Curated from Tsukikage's full-disc landmarks and Lunar 100. Match exact
+// catalogue names so satellite craters do not inherit the parent's priority.
+const landmarkTier = new Map(
+  landmarkTiers.flatMap((names, tier) => names.map((name) => [name, tier] as const)),
+);
+
+function reliefTier({ name, priority }: Catalogue['relief'][number]) {
+  return landmarkTier.get(name) ?? landmarkTiers.length + (priority ? 0 : 1);
+}
+
+function reliefVisibility(shot: Extract<Shot, { kind: 'relief' }>) {
+  return Math.sqrt(shot.feature.km * Math.sin(shot.margin * rad)) * shot.score;
+}
+
+// Each list contains a single kind of target. Only the default relief order
+// uses the tiers. The observing windows and best times are already fixed.
+export function compareRecommendations(a: Shot, b: Shot) {
+  if (a.kind === 'relief' && b.kind === 'relief') {
+    return (
+      reliefTier(a.feature) - reliefTier(b.feature) ||
+      reliefVisibility(b) - reliefVisibility(a) ||
+      a.best - b.best
+    );
+  }
+  if (a.kind === 'limb' && b.kind === 'limb') return b.margin - a.margin || a.best - b.best;
+  return a.best - b.best;
 }
 
 function searchText(shot: Shot) {
@@ -244,8 +264,7 @@ export function setupShooting(root: HTMLElement, events: Forecast[]) {
       {
         relief: '推荐时刻兼顾月球在观测站上空的高度角和太阳在地貌中心上空的高度角。',
         limb: '对同一地貌，优先推荐它离月缘最远的时刻。地貌中心须在月缘以内，太阳入射角为 60°–89°，月球照明率不超过 98%。',
-        light:
-          '光影现象的推荐时刻是拍摄时段内最接近预报时刻的一次采样。展开可查看地图位置、相关地貌和原始预报。',
+        light: `${clairObscur} 的推荐时刻是拍摄时段内最接近预报时刻的一次采样。展开可查看地图位置、相关地貌和原始预报。`,
       }[group.kind] + '　每 5 分钟计算一次，未考虑天气和视宁度。';
   }
 
@@ -282,7 +301,7 @@ export function setupShooting(root: HTMLElement, events: Forecast[]) {
           ? a.best - b.best
           : sort.value === 'height'
             ? night.sky[b.best][0] - night.sky[a.best][0]
-            : rank(b) - rank(a) || a.best - b.best,
+            : compareRecommendations(a, b),
       );
       group.rows = rows;
       group.shown = 0;

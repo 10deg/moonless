@@ -2,7 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import MoonShooting from '../../components/MoonShooting.astro';
 import forecast from '../../data/moon-2027.json';
-import { categories, forecastLabels } from '../../lib/moon-labels';
+import { archiveTitle, categories, clairObscur, forecastLabels } from '../../lib/moon-labels';
 import '../../styles/moon-calendar.css';
 import '../../styles/moon-shooting.css';
 const title = '月象日历';
@@ -67,7 +67,7 @@ const calendar = { days: forecast.days, rows: forecast.rows.map(forecastLabels) 
       <select aria-label="拍摄预报类型" name="surface" hidden>
         <option value="">全年拍摄预报</option>
         <option value="极端天平动">天平动目标</option>
-        <option>Clair-Obscur Events</option>
+        <option>{clairObscur}</option>
       </select>
       <select aria-label="计算参考点" name="origin">
         <option value="">地心和站心</option>
@@ -117,7 +117,8 @@ const calendar = { days: forecast.days, rows: forecast.rows.map(forecastLabels) 
         阴影带采用 Tsukikage 的地貌名录。列表中的太阳高度角以地貌中心为观测点。直径从 15 km 到不足
         20 km 的地貌取 5°–18°，从 20 km 到不足 80 km 取 3°–12°，从 80 km 到 300 km 取
         2°–8°。推荐时刻综合考虑月球高度角的正弦值和光照条件。太阳高度角位于适宜范围的中点时，光照权重为
-        1，向两端按二次曲线降至 0.5。
+        1，向两端按二次曲线降至
+        0.5。默认优先列出知名且易辨认的地貌。同一优先级内，综合地貌大小、与月缘的距离、月球高度角和光照条件排序。
       </p>
       <p>
         天平动目标的「距月缘」指地貌靠近月面中心的一端到月球边缘的角距离，以月心为顶点。计算时，用
@@ -126,10 +127,9 @@ const calendar = { days: forecast.days, rows: forecast.rows.map(forecastLabels) 
         60°–89°。当晚的推荐还要求月球照明率不超过 98%，并选择地貌离月缘最远的时刻。
       </p>
       <p>
-        天平动与光影现象年表保留全天的原始预报。天平动目标每 30
-        分钟计算一次，列出全年离月缘最远的时刻及相应时段。Clair-Obscur Events 包含 72 项，另列 Lunar
-        X、Lunar V 与 Lunar L
-        同时出现的时段。每晚优先推荐最接近光影现象预报时刻的拍摄时间。光影现象涉及多个参考点时，详情中的太阳高度角按第一个参考点计算。
+        「{archiveTitle}」保留全天的原始预报。天平动目标每 30
+        分钟计算一次，列出全年离月缘最远的时刻及相应时段。{clairObscur} 包含 72 项，另列 Lunar X、Lunar
+        V 与 Lunar L 同时出现的时段。每晚在可拍摄的时段内，推荐最接近预报时刻的拍摄时间。若同一事件涉及多个参考点，详情中的太阳高度角按第一个参考点计算。
       </p>
       <p>
         月面示意图中，月球北极朝上，月面东侧在右。月海和风暴洋的轮廓来自 Tsukikage 收录的 IAU / USGS

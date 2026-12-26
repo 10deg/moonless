@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { clockTime, isSurfaceEvent, planNight } from '../src/lib/lunar-night.ts';
 import { nightGraphic } from '../src/lib/night-graphic.ts';
-import { shotDetails } from '../src/lib/moon-shooting.ts';
-import { categories, forecastLabels } from '../src/lib/moon-labels.ts';
+import { compareRecommendations, shotDetails } from '../src/lib/moon-shooting.ts';
+import { archiveTitle, categories, clairObscur, forecastLabels } from '../src/lib/moon-labels.ts';
 
 const read = (name) =>
   JSON.parse(readFileSync(new URL('../src/data/' + name + '.json', import.meta.url), 'utf8'));
@@ -20,6 +20,8 @@ const times = (day, shot) =>
   [shot.first, shot.best, shot.last].map((i) => clockTime(nights[day].first + catalogue.step * i));
 
 test('the archive separates both families from ordinary calendar events without dropping rows', () => {
+  assert.equal(clairObscur, 'Clair-Obscur Events');
+  assert.equal(archiveTitle, '天平动与 Clair-Obscur Events 年表');
   assert.equal(surface.filter((r) => r.cat === '极端天平动').length, 88);
   assert.equal(surface.filter((r) => r.cat === 'Clair-Obscur Events').length, 873);
   assert.equal(rows.filter((r) => !isSurfaceEvent(r)).length, 462);
@@ -79,6 +81,47 @@ test('diameter determines the Tsukikage low-Sun band', () => {
   for (const f of catalogue.relief) {
     assert.ok(f.km >= 15 && f.km <= 300);
     assert.deepEqual([f.low, f.high], f.km < 20 ? [5, 18] : f.km < 80 ? [3, 12] : [2, 8], f.name);
+  }
+});
+
+test('each landmark matches one exact catalogue name and belongs to only one tier', () => {
+  const names = read('lunar-landmarks').flat();
+  assert.equal(new Set(names).size, names.length);
+  for (const name of names)
+    assert.equal(catalogue.relief.filter((f) => f.name === name).length, 1, name);
+});
+
+test('the default order favours recognisable relief while respecting tonight’s conditions', () => {
+  const ranked = (day, minimum) =>
+    plan(day, minimum)
+      .filter((s) => s.kind === 'relief')
+      .sort(compareRecommendations);
+  const names = (shots) => shots.map((s) => s.feature.name);
+  assert.equal(ranked('2027-01-01')[0].feature.name, 'Copernicus');
+  const day = '2027-01-18';
+  const shots = ranked(day);
+  assert.deepEqual(names(shots.slice(0, 5)), [
+    'Gassendi',
+    'Kepler',
+    'Schiller',
+    'Newton',
+    'Rima Diophantus',
+  ]);
+  assert.deepEqual(times(day, shots[0]), ['23:45', '次日 00:05', '次日 02:00']);
+  assert.ok(!names(ranked(day, 45)).includes('Gassendi'));
+  // Within a tier the better observing conditions win, even for a newly prioritised feature.
+  assert.deepEqual(names(ranked('2027-01-10').slice(0, 2)), ['Langrenus', 'Petavius']);
+  assert.deepEqual(names(ranked('2027-01-24').slice(0, 2)), ['Petavius', 'Langrenus']);
+});
+
+test('other lists still use the libration margin and the time of Clair-Obscur Events', () => {
+  const shots = plan('2027-01-18');
+  for (const kind of ['limb', 'light']) {
+    const group = shots.filter((s) => s.kind === kind).reverse();
+    const expected = [...group].sort((a, b) =>
+      kind === 'limb' ? b.margin - a.margin : a.best - b.best,
+    );
+    assert.deepEqual(group.sort(compareRecommendations), expected);
   }
 });
 

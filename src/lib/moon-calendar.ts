@@ -1,6 +1,6 @@
 import { eventPoints, locations } from './lunar-places';
 import { moonPhase, phasePath } from './moon-phase';
-import { categories } from './moon-labels';
+import { archiveTitle, categories } from './moon-labels';
 import { isSurfaceEvent } from './lunar-night';
 import { setupShooting } from './moon-shooting';
 
@@ -233,8 +233,11 @@ function setup(root: HTMLElement) {
     category.hidden = annual;
     surfaceCategory.hidden = !annual;
     back.hidden = !annual;
-    query.placeholder = annual ? '地貌、光影现象或日期' : '事件或日期';
-    query.setAttribute('aria-label', '搜索全年' + query.placeholder);
+    query.placeholder = annual ? '地貌、事件或日期' : '事件或日期';
+    query.setAttribute(
+      'aria-label',
+      annual ? `搜索${archiveTitle}中的地貌、事件或日期` : '搜索全年事件或日期',
+    );
     const search = query.value.trim().toLowerCase();
     const filter = annual ? surfaceCategory.value : category.value;
     const rows = (annual ? surface : events).filter(
@@ -260,7 +263,7 @@ function setup(root: HTMLElement) {
     rows.sort((a, b) => displayStart(a).localeCompare(displayStart(b)));
     const empty = `<p class="empty">${filter === '月掩行星' ? '按地心和站心计算，2027 年均无月掩行星。' : '没有符合条件的事件。'}</p>`;
     if (view === 'year' || annual) {
-      output.innerHTML = `<section class="list"><div class="caption"><h2>${annual ? '天平动与光影现象年表' : '全年清单'}</h2><small aria-live="polite">${rows.length} 条</small></div>
+      output.innerHTML = `<section class="list"><div class="caption"><h2>${annual ? archiveTitle : '全年清单'}</h2><small aria-live="polite">${rows.length} 条</small></div>
     ${annual ? '<p class="archive-note">年表包含白天和月球在地平线以下的时段。请在「摄影目标推荐」中查看当晚适合拍摄的时段。</p>' : ''}
     <div class="entries">${rows.map((r) => eventRow(r, true)).join('') || empty}</div></section>`;
       return;

@@ -49,6 +49,7 @@ moon-calendar {
   font-variant-numeric: tabular-nums;
   container-type: inline-size;
   --shade: color-mix(in srgb, var(--color-base) 65%, transparent);
+  --section-rule: 1px solid color-mix(in srgb, var(--color-accent) 55%, transparent);
   --moon: #ead9b7;
   --disc: #11182a;
   &[light] {
@@ -198,9 +199,21 @@ moon-calendar {
     margin-block: 0.6rem;
   }
   .spread {
+    --column-gap: clamp(1.5rem, 3.5cqw, 3.5rem);
     display: grid;
     grid-template-columns: minmax(0, 1.65fr) minmax(20rem, 1fr);
-    gap: clamp(1.5rem, 3.5cqw, 3.5rem);
+    gap: var(--column-gap);
+  }
+  .agenda {
+    position: relative;
+  }
+  .agenda::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(var(--column-gap) / -2);
+    border-inline-start: var(--section-rule);
+    pointer-events: none;
   }
   .caption {
     min-height: 3.2rem;
@@ -395,7 +408,7 @@ moon-calendar {
   .notes {
     margin-top: 1.75rem;
     padding-top: 0.92rem;
-    border-top: var(--hairline);
+    border-top: var(--section-rule);
     & p {
       margin-top: 0.8rem;
       max-width: 55rem;
@@ -412,6 +425,10 @@ moon-calendar {
     }
     .agenda {
       scroll-margin-top: 1rem;
+      border-top: var(--section-rule);
+    }
+    .agenda::before {
+      display: none;
     }
     .agenda .entries {
       max-height: none;

@@ -1,21 +1,23 @@
 ---
+import { archiveTitle, clairObscur } from '../lib/moon-labels';
+
 const groups = [
   { kind: 'relief', name: '阴影带' },
   { kind: 'limb', name: '天平动目标' },
-  { kind: 'light', name: 'Clair-Obscur Events', short: '光影现象' },
+  { kind: 'light', name: clairObscur },
 ];
 ---
 
 <section id="shoot" class="night-plan" hidden data-pagefind-ignore aria-label="摄影目标推荐">
   <div class="night-heading">
-    <h2>摄影目标推荐 <small>预览</small></h2>
+    <h2>摄影目标推荐</h2>
     <div class="night-nav">
       <button data-shift="-1" aria-label="前一晚">‹</button>
       <input type="date" min="2027-01-01" max="2027-12-31" aria-label="拍摄开始日期" />
       <button data-shift="1" aria-label="后一晚">›</button>
     </div>
-    <button data-archive>
-      <span class="wide-name">天平动与光影现象年表</span><span class="short-name">全年预报</span> ›
+    <button data-archive title={archiveTitle}>
+      <span class="wide-name">{archiveTitle}</span><span class="short-name">全年预报</span> ›
     </button>
   </div>
   <p data-night-status role="status"></p>
@@ -51,20 +53,13 @@ const groups = [
       <div class="night-graphic"></div>
       <div class="night-tabs" role="group" aria-label="摄影目标分类">
         {
-          groups.map(({ kind, name, short }) => (
+          groups.map(({ kind, name }) => (
             <button
               data-kind={kind}
               aria-controls={'shots-' + kind}
               aria-pressed={kind === 'relief'}
             >
-              {short ? (
-                <>
-                  <span class="wide-name">{name}</span>
-                  <span class="short-name">{short}</span>
-                </>
-              ) : (
-                <span>{name}</span>
-              )}
+              <span>{name}</span>
               <span data-count />
             </button>
           ))
