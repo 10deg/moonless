@@ -8,8 +8,10 @@ MoonPalette icon © 2026 MoonPalette contributors
 https://github.com/10deg/MoonPalette (moonpalette/web/logo.svg)
 
 LunarMap icons © 2026 10deg
-Tsukikage LunarMap-Logos, 2026-12-23
-LunarMap-Tsukikage.svg, LunarMap-Static.svg, LunarMap-Pages-Lite.svg
+LunarMap · 地球与柏拉图环形山, 2026-12-28
+LunarMap-Tsukikage.svg, LunarMap-Static.svg, LunarMap-Lite.svg
+Plato terrain from SLDEM2015 and LROC WAC via Tsukikage.
+Earth coastlines from Natural Earth.
 
 LunarMap Static map tiles © 2026 10deg
 https://github.com/10deg/LunarMap_sta/tree/gh-pages/tiles/sldem/4

@@ -10,12 +10,11 @@ const { entry } = Astro.props;
 const { thumbnail } = entry.data;
 const vector = !Array.isArray(thumbnail) && thumbnail?.format === 'svg';
 const logo = !Array.isArray(thumbnail) && thumbnail && thumbnail.width === thumbnail.height;
-const mapLogo = logo && entry.id.startsWith('lunarmap');
 const tiles = Array.isArray(thumbnail);
 ---
 
 {thumbnail && (
-  <div class:list={['cover', { logo, mapLogo, tiles }]} aria-hidden="true">
+  <div class:list={['cover', { logo, tiles }]} aria-hidden="true">
     {Array.isArray(thumbnail) ? (
       <div class="atlas">
         {thumbnail.map((tile) => (
@@ -73,10 +72,6 @@ const tiles = Array.isArray(thumbnail);
     margin: auto;
     width: auto;
     height: 84%;
-  }
-  /* The diamond artwork occupies the middle 58% of the square SVG. */
-  .mapLogo img {
-    height: 144%;
   }
   .atlas {
     display: grid;
