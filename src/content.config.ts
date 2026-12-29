@@ -28,7 +28,7 @@ const works = defineCollection({
       peers: z.array(z.string().trim().min(1)).default([]),
       link: workLink.optional(),
       linkLabel: z.string().trim().min(1).optional(),
-      linkStyle: z.enum(['calendar', 'map']).optional(),
+      linkStyle: z.enum(['calendar', 'map', 'offline']).optional(),
       linkPreview: image().optional(),
       additionalLinks: z
         .array(
@@ -52,6 +52,7 @@ const blog = defineCollection({
     z.object({
       title: z.string(),
       publishDate: z.coerce.date(),
+      order: z.number().int().optional(),
       tags: z.array(z.string()).default([]),
       byline: z.string().optional(),
       location: z.string().optional(),

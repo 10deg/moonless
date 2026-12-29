@@ -7,6 +7,44 @@ export function compareWorks(a: CollectionEntry<'works'>, b: CollectionEntry<'wo
   return b.data.publishDate.valueOf() - a.data.publishDate.valueOf() || a.id.localeCompare(b.id);
 }
 
+// Single actions stay with their project so they don't displace a branch.
+// Link collections get their own node in the same order as their parents.
+export function workNodes(entries: CollectionEntry<'works'>[]) {
+  const drafts = new Set(entries.filter(({ data }) => data.draft).map(({ id }) => id));
+  const visible = (ids: string[]) => [...new Set(ids)].filter((id) => !drafts.has(id));
+  const works = entries.filter(({ data }) => !data.draft).sort(compareWorks);
+  return works.flatMap((entry) => {
+    const { link, linkLabel, linkPreview, linkStyle, additionalLinks } = entry.data;
+    const links =
+      link && linkLabel
+        ? [{ href: link, label: linkLabel, preview: linkPreview }, ...additionalLinks]
+        : [];
+    const group = links.length > 1 || (links.length === 1 && linkStyle === 'calendar');
+    const project = {
+      id: entry.id,
+      entry,
+      relation: entry.data.relation,
+      parents: visible(entry.data.parents),
+      peers: visible(entry.data.peers),
+      links: group ? [] : links,
+      isPage: false,
+    };
+    if (!group) return [project];
+    return [
+      project,
+      {
+        id: `${entry.id}:page`,
+        entry,
+        relation: 'derived' as const,
+        parents: [entry.id],
+        peers: [],
+        links,
+        isPage: true,
+      },
+    ];
+  });
+}
+
 interface Project {
   id: string;
   parents: string[];
@@ -98,6 +136,18 @@ export interface Anchor {
   index: number;
   compact?: boolean;
   side?: string;
+}
+
+// A single web link can be above, below or beside the project. Always draw
+// from the project to the button, even when the arrow points upwards.
+export function actionConnector(project: Anchor, button: Pick<Anchor, 'top' | 'bottom' | 'left'>) {
+  if (button.bottom <= project.top) {
+    return `M${project.x},${project.top - 4} V${button.bottom + 4}`;
+  }
+  if (button.top >= project.bottom) {
+    return `M${project.x},${project.bottom + 4} V${button.top - 4}`;
+  }
+  return `M${project.right + 5},${project.coverY} H${button.left - 5}`;
 }
 
 // Turn from vertical to horizontal and back with two quarter circles.

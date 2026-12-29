@@ -1,49 +1,24 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
 import { Image } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import StructuredData from '../../components/StructuredData.astro';
 import Dateline from '../../components/Dateline.astro';
 import Comments from '../../components/Comments.astro';
+import { getPublishedPosts } from '../../lib/blog';
 import { withBase } from '../../lib/url';
 import { SITE } from '../../consts';
-import { formatDate, readingTime, t } from '../../i18n';
+import { readingTime, t } from '../../i18n';
 
 export async function getStaticPaths() {
-  // Newest-first, same ordering as the blog index.
-  const entries = (await getCollection('blog', ({ data }) => !data.draft)).sort(
-    (a, b) => b.data.publishDate.valueOf() - a.data.publishDate.valueOf(),
-  );
-  return entries.map((entry, index) => {
-    // Up to 3 posts ranked by shared tags; ties resolved by newest publish date.
-    const related = entries
-      .filter((other) => other.id !== entry.id)
-      .map((other) => ({
-        post: other,
-        shared: other.data.tags.filter((tag) => entry.data.tags.includes(tag)).length,
-      }))
-      .filter(({ shared }) => shared > 0)
-      .sort(
-        (a, b) =>
-          b.shared - a.shared ||
-          b.post.data.publishDate.valueOf() - a.post.data.publishDate.valueOf(),
-      )
-      .slice(0, 3)
-      .map(({ post }) => post);
-
-    return {
-      params: { slug: entry.id },
-      props: {
-        entry,
-        newer: entries[index - 1] ?? null,
-        older: entries[index + 1] ?? null,
-        related,
-      },
-    };
-  });
+  const entries = await getPublishedPosts();
+  return entries.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
 }
 
-const { entry, newer, older, related } = Astro.props;
+const { entry } = Astro.props;
 const { Content, headings, remarkPluginFrontmatter } = await render(entry);
 const contents = headings.filter((heading) => heading.depth === 2);
 const duration = readingTime(remarkPluginFrontmatter.minutesRead);
@@ -86,7 +61,10 @@ const schema = [
   image={withBase(`/og/blog/${entry.id}.png`)}
 >
   <StructuredData slot="head" schema={schema} />
-  <article class="section reading" data-pagefind-body>
+  <article
+    class:list={['section', 'reading', { poem: entry.data.tags.includes('抄诗') }]}
+    data-pagefind-body
+  >
     <header class="reading-head">
       <h1 class="section-title">{entry.data.title}</h1>
       {entry.data.byline && <span class="byline">{entry.data.byline}</span>}
@@ -125,43 +103,6 @@ const schema = [
       ))}
     </footer>
   </article>
-
-  {(older || newer) && (
-    <nav class="section post-nav-section" aria-label={t('post.adjacentLabel')}>
-      <div class="post-nav">
-        {older && (
-          <a rel="prev" href={withBase(`/blog/${older.id}/`)}>
-            <span class="post-nav-label">{t('post.previous')}</span>
-            <span class="post-nav-title">{older.data.title}</span>
-          </a>
-        )}
-        {newer && (
-          <a rel="next" class="post-nav-next" href={withBase(`/blog/${newer.id}/`)}>
-            <span class="post-nav-label">{t('post.next')}</span>
-            <span class="post-nav-title">{newer.data.title}</span>
-          </a>
-        )}
-      </div>
-    </nav>
-  )}
-
-  {related.length > 0 && (
-    <aside class="section post-nav-section" aria-labelledby="related-heading">
-      <h2 class="related-heading" id="related-heading">
-        {t('post.relatedEyebrow')}
-      </h2>
-      <ul class="related-list">
-        {related.map((post) => (
-          <li>
-            <a href={withBase(`/blog/${post.id}/`)}>{post.data.title}</a>
-            <time datetime={post.data.publishDate.toISOString()}>
-              {formatDate(post.data.publishDate)}
-            </time>
-          </li>
-        ))}
-      </ul>
-    </aside>
-  )}
 
   <Comments />
 </BaseLayout>

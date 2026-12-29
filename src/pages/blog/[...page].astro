@@ -1,5 +1,5 @@
 ---
-import { getCollection } from 'astro:content';
+import { getPublishedPosts } from '../../lib/blog';
 import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import BlogList from '../../components/BlogList.astro';
@@ -7,9 +7,7 @@ import Pagination from '../../components/Pagination.astro';
 import { t } from '../../i18n';
 
 export const getStaticPaths = (async ({ paginate }) => {
-  const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
-    (a, b) => b.data.publishDate.valueOf() - a.data.publishDate.valueOf(),
-  );
+  const posts = await getPublishedPosts();
   const allTags = [...new Set(posts.flatMap((post) => post.data.tags))].sort((a, b) =>
     a.localeCompare(b),
   );

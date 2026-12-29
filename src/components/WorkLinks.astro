@@ -3,16 +3,21 @@ import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 import { t } from '../i18n';
 import { phasePath } from '../lib/moon-phase';
+import { withBase } from '../lib/url';
 
 interface Props {
   entry: CollectionEntry<'works'>;
   links: CollectionEntry<'works'>['data']['additionalLinks'];
+  single: boolean;
 }
 
-const { entry, links } = Astro.props;
+const { entry, links, single } = Astro.props;
 const { title, linkStyle } = entry.data;
 const calendar = linkStyle === 'calendar';
 const map = linkStyle === 'map';
+const offline = linkStyle === 'offline';
+const action = map ? t('works.openMap') : offline ? t('works.openOnline') : undefined;
+const hint = offline ? t('works.offlineHint') : undefined;
 
 // Tsukikage, 30° N 120° E, 2027-06-08/11/14/18 at 21:00 UTC+8.
 // Station illumination (%) and projected direction of the Sun, measured
@@ -25,7 +30,7 @@ const phases = [
 ];
 ---
 
-<div class:list={['links', { calendar, map }]}>
+<div class:list={['links', { calendar, map, offline, single }]}>
   {calendar && (
     <h2>
       <svg class="calendar-icon" aria-hidden="true" viewBox="0 0 24 24">
@@ -45,11 +50,12 @@ const phases = [
   )}
   {links.map(({ href, label, preview }) => (
     <a
-      href={href}
+      href={href.startsWith('/') ? withBase(href) : href}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`${title} · ${map ? t('works.openMap') : label}${calendar ? ' ' + t('works.calendar') : ''}`}
-      aria-description={map ? label : undefined}
+      aria-label={`${title} · ${action ?? label}${calendar ? ' ' + t('works.calendar') : ''}`}
+      aria-description={hint ?? (map ? label : undefined)}
+      title={hint}
     >
       {preview && (
         <span class="backdrop" aria-hidden="true">
@@ -57,11 +63,17 @@ const phases = [
         </span>
       )}
       {map && (
-        <svg class="map-icon" aria-hidden="true" viewBox="0 0 24 24">
+        <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24">
           <path d="M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15" />
         </svg>
       )}
-      <span>{map ? t('works.openMap') : label}</span>
+      {offline && (
+        <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M3 9h18M6 6.5h.1M9 6.5h.1" />
+        </svg>
+      )}
+      <span class="label">{action ?? label}</span>
       <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24">
         <path d="M5 19 19 5M6 5h13v13" />
       </svg>
@@ -72,27 +84,31 @@ const phases = [
 <style>
   .links {
     --tint: var(--color-accent);
-    --inset: clamp(0.625rem, 7cqw, 1.25rem);
+    --inset: clamp(0.5rem, 7cqw, 0.875rem);
     display: grid;
-    align-content: stretch;
     container-type: inline-size;
+    width: 100%;
     color: var(--tint);
     background: linear-gradient(120deg, var(--color-soft), transparent), var(--color-panel);
     border: 1px solid var(--color-line-strong);
-    border-radius: 0.85rem;
-    height: 100%;
+    border-radius: 0.625rem;
     overflow: hidden;
   }
-  .calendar {
-    grid-template-rows: auto;
-    grid-auto-rows: 1fr;
+  .single {
+    width: min(var(--lane), 9.5rem);
+    border-radius: 0.5rem;
   }
   .map {
     --tint: #a1dfd8;
     background: linear-gradient(115deg, #164247ac, #0b212bc4), var(--color-panel);
     border-color: #8cdccc61;
   }
-  :global([data-theme='rain']) .map {
+  .offline {
+    --tint: #ffdaae;
+    background: linear-gradient(115deg, #50351fa8, #241b1abc), var(--color-panel);
+    border-color: #ffcf955c;
+  }
+  :global([data-theme='rain']) :is(.map, .offline) {
     --tint: var(--color-accent);
     background: var(--color-panel-strong);
     border-color: var(--color-line-strong);
@@ -102,20 +118,19 @@ const phases = [
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: clamp(0.25rem, 4cqw, 0.55rem);
-    min-height: 44px;
+    gap: clamp(0.2rem, 4cqw, 0.45rem);
     padding-inline: var(--inset);
-    font: 400 clamp(0.8125rem, 10cqw, 0.9375rem)/1.4 var(--font-body);
+    font: 400 clamp(0.75rem, 10cqw, 0.875rem)/1.4 var(--font-body);
   }
   h2 {
-    min-height: var(--action-height, clamp(44px, 24cqw, 3.5rem));
+    min-height: clamp(2rem, 21cqw, 2.5rem);
     color: var(--color-text);
     letter-spacing: 0.04em;
   }
   svg {
     flex: none;
-    width: clamp(0.9375rem, 9cqw, 1.15rem);
-    height: clamp(0.9375rem, 9cqw, 1.15rem);
+    width: 1.1em;
+    height: 1.1em;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.5;
@@ -132,7 +147,7 @@ const phases = [
     gap: min(1cqw, 3px);
   }
   .phases svg {
-    width: clamp(12px, 8.5cqw, 18px);
+    width: clamp(10px, 8.5cqw, 15px);
     height: auto;
     fill: currentColor;
     stroke: none;
@@ -143,6 +158,7 @@ const phases = [
   }
   a {
     position: relative;
+    min-height: 44px;
     isolation: isolate;
   }
   .backdrop {
@@ -166,29 +182,35 @@ const phases = [
     transform: rotate(-7deg) scale(1.32);
     filter: saturate(0.52);
   }
-  .map .backdrop {
+  .single .backdrop {
     mask-image: linear-gradient(90deg, transparent 18%, #0004 45%, #000 70%, #0005);
-    opacity: 0.36;
+    opacity: 0.28;
   }
-  .map .backdrop img {
-    width: 84%;
+  .single .backdrop img {
+    width: 75%;
     transform: none;
   }
   a:is(:hover, :focus-visible) .backdrop {
     opacity: 0.42;
   }
   .calendar a {
-    min-height: var(--action-height, clamp(3.5rem, 32cqw, 5rem));
+    min-height: var(--action-height, clamp(44px, 28cqw, 3.25rem));
     justify-content: space-between;
-    font: clamp(1.25rem, 13cqw, 1.6rem)/1.2 var(--font-display);
+    font: clamp(1rem, 12cqw, 1.25rem)/1.2 var(--font-display);
     font-variant-numeric: lining-nums tabular-nums;
     letter-spacing: 0.05em;
   }
-  .map a {
-    min-height: var(--action-height, clamp(48px, 24cqw, 3.5rem));
-    padding-inline: 0.25rem;
+  .single a {
+    gap: 3cqw;
+    padding-inline: 5cqw;
+  }
+  .single .label {
+    flex: 1;
+    text-align: center;
   }
   .arrow {
+    width: 0.875rem;
+    height: 0.875rem;
     stroke-width: 1.75;
   }
   a:is(:hover, :focus-visible) {
@@ -210,34 +232,20 @@ const phases = [
       transform: translate(1.5px, -1.5px);
     }
   }
-  @container (min-width: 12.75rem) {
-    .map a {
-      justify-content: start;
-      padding-inline: var(--inset);
-    }
-    .map .arrow {
-      margin-inline-start: auto;
-    }
-  }
-  @container (max-width: 12.75rem) {
+  @container (max-width: 11.5rem) {
     .calendar-icon {
       display: none;
-    }
-    h2,
-    a {
-      padding-inline: 0.65rem;
     }
     .calendar .backdrop {
       mask-image:
         linear-gradient(90deg, transparent 42%, #000 63%, #000 70%, transparent 86%),
         linear-gradient(transparent, #000 24%, #000 76%, transparent);
     }
-    .map .backdrop,
-    .map a:is(:hover, :focus-visible) .backdrop {
-      opacity: 0.24;
-    }
   }
-  @container (max-width: 8.5rem) {
+  @container (max-width: 8.25rem) {
+    .action-icon {
+      display: none;
+    }
     h2 {
       gap: 0.2rem;
       padding-inline: 0.4rem;
@@ -247,12 +255,7 @@ const phases = [
       gap: 0;
     }
   }
-  @container (max-width: 8rem) {
-    .map-icon {
-      display: none;
-    }
-  }
-  @container (max-width: 7.25rem) {
+  @container (max-width: 6.75rem) {
     h2 {
       flex-direction: column;
       padding-block: 0.4rem;
@@ -261,8 +264,8 @@ const phases = [
       margin: 0;
       gap: 3px;
     }
-    .map a {
-      font-size: 0.75rem;
+    .single a {
+      padding-inline: 2px;
       gap: 2px;
     }
   }

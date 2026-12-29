@@ -1,8 +1,56 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { arrange, branchLayout, connector } from '../src/lib/workflow.ts';
+import {
+  actionConnector,
+  arrange,
+  branchLayout,
+  connector,
+  workNodes,
+} from '../src/lib/workflow.ts';
 
 const project = (id, ...parents) => ({ id, parents });
+
+test('web apps stay with their projects while the calendar keeps its own row', () => {
+  const entry = (id, order, data) => ({
+    id,
+    data: { order, parents: [], peers: [], additionalLinks: [], ...data },
+  });
+  const planet = entry('planetphase', 1, {
+    link: 'https://10deg.github.io/PlanetPhase/',
+    linkLabel: 'GitHub Pages',
+    linkStyle: 'offline',
+  });
+  const map = entry('lunarmap-lite', 2, {
+    link: 'https://10deg.github.io/LunarMap_sta/',
+    linkLabel: 'GitHub Pages',
+    linkStyle: 'map',
+  });
+  const light = entry('lunarlight', 3, {
+    link: '/works/moon-2027/',
+    linkLabel: '2027',
+    linkStyle: 'calendar',
+    additionalLinks: [{ href: '/works/moon-2026/', label: '2026' }],
+  });
+  const nodes = workNodes([light, map, planet]);
+  assert.deepEqual(
+    arrange(nodes).map((row) => row.map(({ id }) => id)),
+    [['planetphase', 'lunarmap-lite', 'lunarlight'], ['lunarlight:page']],
+  );
+  assert.deepEqual(
+    nodes.map(({ links }) => links.map(({ href }) => href)),
+    [[planet.data.link], [map.data.link], [], ['/works/moon-2027/', '/works/moon-2026/']],
+  );
+});
+
+test('web arrows point from each project to its button above, below or on the right', () => {
+  const card = { x: 210, right: 232, top: 80, bottom: 155, coverY: 102 };
+  const above = { top: 10, bottom: 56, left: 146 };
+  const below = { top: 179, bottom: 225, left: 146 };
+  const beside = { top: 94, bottom: 140, left: 270 };
+  assert.equal(actionConnector(card, above), 'M210,76 V60');
+  assert.equal(actionConnector(card, below), 'M210,159 V175');
+  assert.equal(actionConnector(card, beside), 'M237,102 H265');
+});
 
 test('peer links across the fork leave projects and their branches on their original levels', () => {
   const center = { ...project('tsukikage'), peers: ['moonpalette', 'planetphase'] };

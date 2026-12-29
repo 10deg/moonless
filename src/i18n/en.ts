@@ -87,6 +87,9 @@ export const en = {
   'works.title': 'Works',
   'works.calendar': 'Lunar calendar',
   'works.openMap': 'Open online map',
+  'works.openOnline': 'Open online version',
+  'works.offlineHint':
+    'Open once online and let caching finish to use it offline in the same browser.',
   'works.parents': 'From',
   'works.branch': 'Branch of',
   'works.peers': 'Related projects',

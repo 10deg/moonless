@@ -61,6 +61,8 @@ export const zh: UIStrings = {
   'works.title': '作品',
   'works.calendar': '月象日历',
   'works.openMap': '打开在线地图',
+  'works.openOnline': '打开在线版本',
+  'works.offlineHint': '首次联网打开，等缓存完成后即可在同一浏览器中离线使用。',
   'works.parents': '源自',
   'works.branch': '分支所属项目',
   'works.peers': '相关项目',

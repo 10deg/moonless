@@ -1,14 +1,12 @@
 import rss from '@astrojs/rss';
-import { getCollection } from 'astro:content';
+import { getPublishedPosts } from '../lib/blog';
 import type { APIContext } from 'astro';
 import { withBase } from '../lib/url';
 import { SITE } from '../consts';
 import { locale } from '../i18n';
 
 export async function GET(context: APIContext) {
-  const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
-    (a, b) => b.data.publishDate.valueOf() - a.data.publishDate.valueOf(),
-  );
+  const posts = await getPublishedPosts();
 
   return rss({
     title: SITE.title,

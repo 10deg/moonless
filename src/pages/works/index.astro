@@ -3,47 +3,11 @@ import { getCollection } from 'astro:content';
 import WorkCover from '../../components/WorkCover.astro';
 import WorkLinks from '../../components/WorkLinks.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { withBase } from '../../lib/url';
 import { t } from '../../i18n';
-import { arrange, branchLayout, compareWorks } from '../../lib/workflow';
+import { arrange, branchLayout, workNodes } from '../../lib/workflow';
 
-const allWorks = await getCollection('works');
-const drafts = new Set(allWorks.filter(({ data }) => data.draft).map(({ id }) => id));
-const works = allWorks.filter(({ data }) => !data.draft).sort(compareWorks);
-const names = new Map(works.map(({ id, data }) => [id, data.title]));
-// Insert a published link immediately after its parent. The next level
-// then keeps the same left-to-right order as the branches above it.
-const nodes = works.flatMap((entry) => {
-  const project = {
-    id: entry.id,
-    entry,
-    relation: entry.data.relation,
-    parents: [...new Set(entry.data.parents)].filter((id) => !drafts.has(id)),
-    peers: [...new Set(entry.data.peers)].filter((id) => !drafts.has(id)),
-    links: [],
-    isPage: false,
-  };
-  const { link, linkLabel, linkPreview } = entry.data;
-  if (!link || !linkLabel) return [project];
-  return [
-    project,
-    {
-      id: `${entry.id}:page`,
-      entry,
-      relation: 'derived' as const,
-      parents: [entry.id],
-      peers: [],
-      links: [
-        { href: link, label: linkLabel, preview: linkPreview },
-        ...entry.data.additionalLinks,
-      ].map(({ href, ...rest }) => ({
-        href: href.startsWith('/') ? withBase(href) : href,
-        ...rest,
-      })),
-      isPage: true,
-    },
-  ];
-});
+const nodes = workNodes(await getCollection('works'));
+const names = new Map(nodes.map(({ id, entry }) => [id, entry.data.title]));
 const rows = arrange(nodes);
 const layout = branchLayout(rows);
 ---
@@ -98,16 +62,14 @@ const layout = branchLayout(rows);
               <article
                 class:list={{ compact: !isPage && parents.length > 0 && relation === 'derived' }}
                 data-side={layout.get(id)?.side}
-                data-link-style={isPage ? entry.data.linkStyle : undefined}
+                data-link-style={links.length ? entry.data.linkStyle : undefined}
                 style={isPage ? `--span:${layout.get(id)?.span ?? 1}` : undefined}
                 data-project={id}
                 data-relation={parents.length ? relation : undefined}
                 data-parents={JSON.stringify(parents)}
                 data-peers={JSON.stringify(peers)}
               >
-                {isPage ? (
-                  <WorkLinks entry={entry} links={links} />
-                ) : (
+                {!isPage && (
                   <a
                     class="project-link"
                     href={entry.data.repo}
@@ -128,6 +90,7 @@ const layout = branchLayout(rows);
                     </h2>
                   </a>
                 )}
+                {links.length > 0 && <WorkLinks entry={entry} links={links} single={!isPage} />}
                 {parents.length > 0 && (
                   <span class="visually-hidden">
                     {t(relation === 'branch' ? 'works.branch' : 'works.parents')}{' '}
@@ -149,7 +112,7 @@ const layout = branchLayout(rows);
 </BaseLayout>
 
 <script>
-  import { connector, type Anchor } from '../../lib/workflow';
+  import { actionConnector, connector, type Anchor } from '../../lib/workflow';
 
   class WorkFlow extends HTMLElement {
     private observer = new ResizeObserver(() => this.connectLines());
@@ -189,10 +152,22 @@ const layout = branchLayout(rows);
       const positions = new Map<string, Anchor>();
       const peerLinks = new Set<string>();
       const edges: [string, string, 'branch' | 'derived' | 'peer'][] = [];
+      const paths = document.createDocumentFragment();
+      const addPath = (from: string, to: string, d: string, peer = false) => {
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('marker-start', 'url(#port)');
+        path.setAttribute('marker-end', peer ? 'url(#port)' : 'url(#work-arrow)');
+        path.dataset.from = from;
+        path.dataset.to = to;
+        paths.append(path);
+      };
       let previous = -1;
       let row = 0;
       for (const card of flow.querySelectorAll<HTMLElement>('[data-project]')) {
-        const box = card.getBoundingClientRect();
+        // A web link can sit above or below the project. Only the project
+        // itself determines the row and the endpoints of its connections.
+        const box = (card.querySelector('.project-link') ?? card).getBoundingClientRect();
         if (box.top !== previous) row++;
         previous = box.top;
         const id = card.dataset.project!;
@@ -200,7 +175,7 @@ const layout = branchLayout(rows);
         // Anchor peer links to the visible logo, keeping the larger click target.
         const preview =
           (cover?.querySelector('.logo img') ?? cover)?.getBoundingClientRect() ?? box;
-        positions.set(id, {
+        const project: Anchor = {
           compact: card.classList.contains('compact'),
           side: card.dataset.side,
           x: box.left + box.width / 2 - bounds.left,
@@ -211,9 +186,17 @@ const layout = branchLayout(rows);
           top: box.top - bounds.top,
           bottom: box.bottom - bounds.top,
           row,
-        });
-        // The map button is already grouped with its project.
-        if (card.dataset.linkStyle === 'map' && card.dataset.side) continue;
+        };
+        positions.set(id, project);
+        const button = card.querySelector('.links.single')?.getBoundingClientRect();
+        if (button) {
+          const d = actionConnector(project, {
+            top: button.top - bounds.top,
+            bottom: button.bottom - bounds.top,
+            left: button.left - bounds.left,
+          });
+          addPath(id, `${id}:page`, d);
+        }
         const relation = card.dataset.relation === 'branch' ? 'branch' : 'derived';
         for (const parent of JSON.parse(card.dataset.parents!)) edges.push([parent, id, relation]);
         for (const peer of JSON.parse(card.dataset.peers!)) {
@@ -222,18 +205,11 @@ const layout = branchLayout(rows);
           peerLinks.add(key);
         }
       }
-      const paths = document.createDocumentFragment();
       for (const [from, to, relation] of edges) {
         const start = positions.get(from);
         const end = positions.get(to);
         if (!start || !end) continue;
-        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        path.setAttribute('d', connector(start, end, bounds.width, relation));
-        path.setAttribute('marker-start', 'url(#port)');
-        path.setAttribute('marker-end', relation === 'peer' ? 'url(#port)' : 'url(#work-arrow)');
-        path.dataset.from = from;
-        path.dataset.to = to;
-        paths.append(path);
+        addPath(from, to, connector(start, end, bounds.width, relation), relation === 'peer');
       }
       flow.querySelector('.wires g')!.replaceChildren(paths);
     }
@@ -252,15 +228,14 @@ const layout = branchLayout(rows);
   }
   .flow {
     --disc: clamp(2.25rem, min(16cqw, 9svh), 4.5rem);
-    --branch-gap: clamp(1.75rem, 6.1svh, 3.5rem);
+    --branch-gap: clamp(1.75rem, 5.5svh, 3rem);
     --step: clamp(1.25rem, 3svh, 1.625rem);
-    --column-gap: clamp(0.65rem, 22cqw - 5rem, 5rem);
-    --lane: 16.25rem;
-    --pitch: min(29cqw, (var(--lane) + var(--column-gap)) / 2);
+    --lane: min(42cqw, 12rem);
+    --pitch: min(28cqw, 10rem);
     position: relative;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--column-gap);
+    column-gap: calc(2 * var(--pitch) - var(--lane));
     row-gap: var(--step);
     padding-inline: min(1cqw, 0.5rem);
   }
@@ -291,11 +266,22 @@ const layout = branchLayout(rows);
     row-gap: var(--branch-gap);
   }
   article {
+    --cover-size: var(--disc);
     position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(1.375rem, 3.5svh, 2rem);
+    align-items: center;
+    align-self: start;
     width: calc(100% / 3);
     text-align: center;
     overflow-wrap: anywhere;
     min-width: 0;
+  }
+  /* Root projects leave the space below their names clear for connections. */
+  article:not([data-relation]) {
+    flex-direction: column-reverse;
+    align-self: end;
   }
   .split {
     display: contents;
@@ -303,9 +289,6 @@ const layout = branchLayout(rows);
   .split article {
     grid-row: var(--row) / span var(--span, 1);
     width: min(100%, var(--lane));
-  }
-  .split article[data-link-style='calendar'] {
-    align-self: start;
   }
   /* Keep the outer logos on one axis across the three- and two-item rows. */
   .level.fork {
@@ -324,13 +307,15 @@ const layout = branchLayout(rows);
     grid-column: 2;
     justify-self: start;
   }
-  /* Reserve the shorter gap for the chain of compact map variants. */
+  /* Keep the short gap between map variants. */
   .level + .level:not(.split),
-  .level:not(:has(.compact)) + .split article {
+  .level.fork,
+  .level:not(:has(.compact)) + .split:not(.fork) article {
     margin-top: calc(var(--branch-gap) - var(--step));
   }
   .project-link {
     display: flex;
+    width: 100%;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -342,22 +327,17 @@ const layout = branchLayout(rows);
     width: min(100%, 12rem);
   }
   .preview:has(:global(.logo)) {
-    width: var(--disc);
+    width: var(--cover-size);
   }
   /* Balance the rounded square against the circles without moving its centre. */
   [data-project='moonpalette'] .preview :global(.logo img) {
     transform: scale(0.92);
   }
-  /* Shrink the artwork inside a common column so the arrow stays vertical. */
-  .compact .preview :global(.logo) {
-    margin-inline: auto;
-    width: var(--variant-size, 100%);
-  }
   [data-project='lunarmap'] {
-    --variant-size: max(1.75rem, 80%);
+    --cover-size: max(1.75rem, var(--disc) * 0.8);
   }
   [data-project='lunarmap-lite'] {
-    --variant-size: max(1.5rem, 64%);
+    --cover-size: max(1.5rem, var(--disc) * 0.64);
   }
   h2 {
     position: relative;
@@ -367,16 +347,6 @@ const layout = branchLayout(rows);
   }
   .compact .project-link {
     gap: clamp(0.3rem, 0.9svh, 0.625rem);
-  }
-  /* Keep each stack on its parent's axis when the link panels fill the gap. */
-  .compact {
-    --offset: max(0px, 2 * var(--pitch) - var(--column-gap) - 100%);
-  }
-  .compact[data-side='right'] .project-link {
-    margin-inline-start: var(--offset);
-  }
-  .compact[data-side='left'] .project-link {
-    margin-inline-end: var(--offset);
   }
   .compact h2 {
     font-size: clamp(0.75rem, 4.95cqw, 1.1rem);
@@ -425,7 +395,7 @@ const layout = branchLayout(rows);
       margin-inline: -0.875rem;
     }
   }
-  @container (max-width: 32rem) {
+  @container (max-width: 35rem) {
     .code {
       display: none;
     }
@@ -439,10 +409,10 @@ const layout = branchLayout(rows);
       font-size: 0.75rem;
     }
   }
-  @media (max-height: 760px) {
+  @media (max-height: 800px) {
     :global(body):has(.works) {
       --footer-height: 0px;
-      --edge: min(4svh, 1.5rem);
+      --edge: min(2.75svh, 1.5rem);
     }
   }
   @media (orientation: landscape) and (max-height: 535px) {
@@ -454,7 +424,6 @@ const layout = branchLayout(rows);
       --branch-gap: clamp(1.375rem, 6.2svh, 2rem);
       --action-height: 44px;
     }
-    /* The arrow between variants needs more room than the map link below. */
     .level:has(.compact) + .split .compact {
       margin-top: 0.5rem;
     }
@@ -464,14 +433,33 @@ const layout = branchLayout(rows);
     }
     h2,
     .compact h2 {
-      font-size: 1rem;
+      font-size: min(3.3cqw, 1rem);
       line-height: 1.25;
+    }
+    /* Centre both buttons and their arrows on the corresponding logos. */
+    @container (min-width: 23.5rem) {
+      .flow {
+        --action-width: clamp(6.375rem, 22cqw, 9rem);
+        --branch-gap: clamp(1.5rem, 7.8svh, 2rem);
+        --pitch: min(10rem, (100cqw - var(--action-width)) / 3);
+        --lane: min(9rem, var(--pitch));
+        padding-inline: 0 var(--action-width);
+      }
+      .project-link {
+        justify-content: start;
+      }
+      article:last-child :global(.links.single) {
+        position: absolute;
+        top: calc(var(--cover-size) / 2);
+        left: calc(50% + var(--pitch) / 2);
+        transform: translateY(-50%);
+        width: var(--action-width);
+      }
     }
   }
   @media (orientation: landscape) and (max-height: 355px) {
     .flow {
       --disc: 2rem;
-      --branch-gap: 1.125rem;
       --step: 0.5rem;
     }
     .project-link,
@@ -480,7 +468,7 @@ const layout = branchLayout(rows);
     }
     h2,
     .compact h2 {
-      font-size: 0.9rem;
+      font-size: min(3.3cqw, 0.9rem);
     }
   }
 </style>
