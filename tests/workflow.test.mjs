@@ -1,27 +1,70 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { arrange, connector } from '../src/lib/workflow.ts';
+import { arrange, branchLayout, connector } from '../src/lib/workflow.ts';
 
 const project = (id, ...parents) => ({ id, parents });
 
-test('peer links keep projects on one level without moving branches', () => {
-  const center = { ...project('tsukikage'), peers: ['planetphase', 'moonpalette'] };
-  const root = [project('planetphase'), center, project('moonpalette')];
+test('peer links across the fork leave projects and their branches on their original levels', () => {
+  const center = { ...project('tsukikage'), peers: ['moonpalette', 'planetphase'] };
+  const planet = { ...project('planetphase'), peers: ['lunarmap-tsukikage'] };
+  const root = [project('moonpalette'), center, planet];
   const light = project('tsukikage-light', 'tsukikage');
   const map = project('lunarmap-tsukikage', 'tsukikage');
   const calendar = project('tsukikage-light:page', light.id);
   const lunarMap = project('lunarmap', map.id);
   const lite = project('lunarmap-lite', lunarMap.id);
   const page = project('lunarmap-lite:page', lite.id);
-  assert.deepEqual(arrange([...root, light, calendar, map, lunarMap, lite, page]), [
-    root,
-    [light, map],
-    [calendar, lunarMap],
-    [lite],
-    [page],
-  ]);
-  assert.throws(() => arrange([center]), /Unknown peer "planetphase"/);
-  assert.throws(() => arrange([...root, { ...map, peers: ['tsukikage'] }]), /same level/);
+  const rows = arrange([...root, light, calendar, map, lunarMap, lite, page]);
+  assert.deepEqual(rows, [root, [light, map], [calendar, lunarMap], [lite], [page]]);
+  const layout = branchLayout(rows);
+  assert.equal(layout.has(center.id), false);
+  assert.deepEqual(layout.get(calendar.id), { side: 'left', span: 3 });
+  for (const node of [map, lunarMap, lite, page]) {
+    assert.deepEqual(layout.get(node.id), { side: 'right', span: 1 });
+  }
+  assert.throws(() => arrange([center]), /Unknown peer "moonpalette"/);
+  assert.throws(() => arrange([...root, { ...map, peers: ['tsukikage'] }]), /non-parent/);
+  assert.throws(() => arrange([...root, map, { ...lunarMap, peers: [planet.id] }]), /adjacent/);
+});
+
+test('vertical peer links use a separate port from each branch of the fork', () => {
+  const top = { x: 160, bottom: 90, row: 1 };
+  const planet = { ...top, x: 250 };
+  const map = { x: 250, left: 225, right: 275, top: 140, coverY: 165, row: 2 };
+  const light = { ...map, x: 70, left: 45, right: 95 };
+  assert.equal(connector(planet, map, 320, 'peer'), 'M250,95 V135');
+  assert.equal(connector(map, planet, 320, 'peer'), 'M250,95 V135');
+  assert.equal(connector(top, map, 320, 'branch'), 'M160,95 V157 q0,8 8,8 H218');
+  assert.equal(connector(top, light, 320, 'branch'), 'M160,95 V157 q0,8 -8,8 H102');
+});
+
+test('narrow screens keep the drops to wider link groups vertical', () => {
+  const light = { x: 62, bottom: 152, row: 2, side: 'left' };
+  const calendar = { x: 75, top: 196, row: 3, side: 'left' };
+  assert.equal(connector(light, calendar, 320), 'M62,157 V191');
+});
+
+test('published links stop spanning when the other branch merges or forks', () => {
+  const root = project('root');
+  const a = project('a', 'root');
+  const b = project('b', 'root');
+  const child = project('child', 'a');
+  const merged = project('merged', 'child', 'b');
+  const mergedLayout = branchLayout(arrange([root, a, b, child, merged]));
+  assert.deepEqual(mergedLayout.get('b'), { side: 'right', span: 2 });
+  assert.equal(mergedLayout.has('merged'), false);
+  const fork = branchLayout(
+    arrange([root, a, b, child, project('x', 'child'), project('y', 'child')]),
+  );
+  assert.equal(fork.get('b').span, 2);
+  assert.deepEqual(fork.get('y'), { side: 'right', span: 1 });
+});
+
+test('the short arrow between compact rows connects their icons, not their text', () => {
+  const start = { x: 200, left: 100, right: 140, top: 0, bottom: 44, row: 1, compact: true };
+  const end = { ...start, top: 64, bottom: 108, row: 2 };
+  assert.equal(connector(start, end, 320), 'M120,47 L120,61');
+  assert.equal(connector(end, start, 320), connector(start, end, 320));
 });
 
 test('peer connectors meet the sides of the covers in either direction', () => {

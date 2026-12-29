@@ -28,8 +28,16 @@ const works = defineCollection({
       peers: z.array(z.string().trim().min(1)).default([]),
       link: workLink.optional(),
       linkLabel: z.string().trim().min(1).optional(),
+      linkStyle: z.enum(['calendar', 'map']).optional(),
+      linkPreview: image().optional(),
       additionalLinks: z
-        .array(z.object({ href: workLink, label: z.string().trim().min(1) }))
+        .array(
+          z.object({
+            href: workLink,
+            label: z.string().trim().min(1),
+            preview: image().optional(),
+          }),
+        )
         .default([]),
       repo: z.url(),
       thumbnail: z.union([image(), z.array(image()).length(4)]).optional(),

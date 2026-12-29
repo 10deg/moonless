@@ -3,6 +3,6 @@ title: MoonPalette
 description: 自动化的彩色月亮工具
 thumbnail: ./moonpalette.svg
 repo: https://github.com/10deg/MoonPalette
-order: 3
+order: 1
 publishDate: 2026-12-20
 ---

@@ -1,10 +1,10 @@
 ---
 title: Tsukikage
 description: 月面光照模拟与月面地图
-thumbnail: ./tsukikage.png
+thumbnail: ./lunarlight.svg
 repo: https://github.com/10deg/Tsukikage
 link: https://github.com/10deg/Tsukikage/releases/latest
-peers: [planetphase, moonpalette]
+peers: [moonpalette, planetphase]
 order: 2
 publishDate: 2026-10-16
 ---

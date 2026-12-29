@@ -3,7 +3,8 @@ title: PlanetPhase
 description: 行星地图与相位模拟
 thumbnail: ./planetphase.svg
 repo: https://github.com/10deg/PlanetPhase
-order: 1
+peers: [lunarmap-tsukikage]
+order: 3
 publishDate: 2026-12-03
 ---
 

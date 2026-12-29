@@ -1,0 +1,269 @@
+---
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import { t } from '../i18n';
+import { phasePath } from '../lib/moon-phase';
+
+interface Props {
+  entry: CollectionEntry<'works'>;
+  links: CollectionEntry<'works'>['data']['additionalLinks'];
+}
+
+const { entry, links } = Astro.props;
+const { title, linkStyle } = entry.data;
+const calendar = linkStyle === 'calendar';
+const map = linkStyle === 'map';
+
+// Tsukikage, 30° N 120° E, 2027-06-08/11/14/18 at 21:00 UTC+8.
+// Station illumination (%) and projected direction of the Sun, measured
+// clockwise from screen right with the observer's zenith up.
+const phases = [
+  { illumination: 18.445, rotation: 47.85 },
+  { illumination: 50.77, rotation: 27.25 },
+  { illumination: 80.912, rotation: -4.49 },
+  { illumination: 99.655, rotation: 3.35 },
+];
+---
+
+<div class:list={['links', { calendar, map }]}>
+  {calendar && (
+    <h2>
+      <svg class="calendar-icon" aria-hidden="true" viewBox="0 0 24 24">
+        <rect x="2.5" y="4" width="19" height="17.5" rx="3" />
+        <path d="M7 2v4m10-4v4M3 9h18M7 13h2m3 0h2m-7 4h2m3 0h2" />
+      </svg>
+      {t('works.calendar')}
+      <span class="phases" aria-hidden="true">
+        {phases.map(({ illumination, rotation }) => (
+          <svg viewBox="0 0 22 22">
+            <circle cx="11" cy="11" r="9" fill="currentColor" fill-opacity=".12" />
+            <path d={phasePath(illumination, false)} transform={`rotate(${rotation} 11 11)`} />
+          </svg>
+        ))}
+      </span>
+    </h2>
+  )}
+  {links.map(({ href, label, preview }) => (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`${title} · ${map ? t('works.openMap') : label}${calendar ? ' ' + t('works.calendar') : ''}`}
+      aria-description={map ? label : undefined}
+    >
+      {preview && (
+        <span class="backdrop" aria-hidden="true">
+          <Image src={preview} alt="" width={520} format="webp" quality={80} />
+        </span>
+      )}
+      {map && (
+        <svg class="map-icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15" />
+        </svg>
+      )}
+      <span>{map ? t('works.openMap') : label}</span>
+      <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M5 19 19 5M6 5h13v13" />
+      </svg>
+    </a>
+  ))}
+</div>
+
+<style>
+  .links {
+    --tint: var(--color-accent);
+    --inset: clamp(0.625rem, 7cqw, 1.25rem);
+    display: grid;
+    align-content: stretch;
+    container-type: inline-size;
+    color: var(--tint);
+    background: linear-gradient(120deg, var(--color-soft), transparent), var(--color-panel);
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.85rem;
+    height: 100%;
+    overflow: hidden;
+  }
+  .calendar {
+    grid-template-rows: auto;
+    grid-auto-rows: 1fr;
+  }
+  .map {
+    --tint: #a1dfd8;
+    background: linear-gradient(115deg, #164247ac, #0b212bc4), var(--color-panel);
+    border-color: #8cdccc61;
+  }
+  :global([data-theme='rain']) .map {
+    --tint: var(--color-accent);
+    background: var(--color-panel-strong);
+    border-color: var(--color-line-strong);
+  }
+  h2,
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(0.25rem, 4cqw, 0.55rem);
+    min-height: 44px;
+    padding-inline: var(--inset);
+    font: 400 clamp(0.8125rem, 10cqw, 0.9375rem)/1.4 var(--font-body);
+  }
+  h2 {
+    min-height: var(--action-height, clamp(44px, 24cqw, 3.5rem));
+    color: var(--color-text);
+    letter-spacing: 0.04em;
+  }
+  svg {
+    flex: none;
+    width: clamp(0.9375rem, 9cqw, 1.15rem);
+    height: clamp(0.9375rem, 9cqw, 1.15rem);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .calendar-icon,
+  .phases {
+    color: var(--tint);
+  }
+  .phases {
+    display: flex;
+    margin-left: auto;
+    gap: min(1cqw, 3px);
+  }
+  .phases svg {
+    width: clamp(12px, 8.5cqw, 18px);
+    height: auto;
+    fill: currentColor;
+    stroke: none;
+  }
+  .calendar a,
+  a + a {
+    border-top: var(--hairline);
+  }
+  a {
+    position: relative;
+    isolation: isolate;
+  }
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    mask-image:
+      linear-gradient(90deg, transparent 30%, #000 55%, #000 73%, transparent 89%),
+      linear-gradient(transparent, #000 18%, #000 80%, transparent);
+    mask-composite: intersect;
+    opacity: 0.31;
+  }
+  .backdrop img {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 82%;
+    height: 100%;
+    object-fit: cover;
+    transform: rotate(-7deg) scale(1.32);
+    filter: saturate(0.52);
+  }
+  .map .backdrop {
+    mask-image: linear-gradient(90deg, transparent 18%, #0004 45%, #000 70%, #0005);
+    opacity: 0.36;
+  }
+  .map .backdrop img {
+    width: 84%;
+    transform: none;
+  }
+  a:is(:hover, :focus-visible) .backdrop {
+    opacity: 0.42;
+  }
+  .calendar a {
+    min-height: var(--action-height, clamp(3.5rem, 32cqw, 5rem));
+    justify-content: space-between;
+    font: clamp(1.25rem, 13cqw, 1.6rem)/1.2 var(--font-display);
+    font-variant-numeric: lining-nums tabular-nums;
+    letter-spacing: 0.05em;
+  }
+  .map a {
+    min-height: var(--action-height, clamp(48px, 24cqw, 3.5rem));
+    padding-inline: 0.25rem;
+  }
+  .arrow {
+    stroke-width: 1.75;
+  }
+  a:is(:hover, :focus-visible) {
+    background: var(--color-soft);
+    color: var(--color-text);
+    outline-offset: -3px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    a,
+    .arrow,
+    .backdrop {
+      transition:
+        color 160ms,
+        background-color 160ms,
+        opacity 160ms,
+        transform 160ms;
+    }
+    a:is(:hover, :focus-visible) .arrow {
+      transform: translate(1.5px, -1.5px);
+    }
+  }
+  @container (min-width: 12.75rem) {
+    .map a {
+      justify-content: start;
+      padding-inline: var(--inset);
+    }
+    .map .arrow {
+      margin-inline-start: auto;
+    }
+  }
+  @container (max-width: 12.75rem) {
+    .calendar-icon {
+      display: none;
+    }
+    h2,
+    a {
+      padding-inline: 0.65rem;
+    }
+    .calendar .backdrop {
+      mask-image:
+        linear-gradient(90deg, transparent 42%, #000 63%, #000 70%, transparent 86%),
+        linear-gradient(transparent, #000 24%, #000 76%, transparent);
+    }
+    .map .backdrop,
+    .map a:is(:hover, :focus-visible) .backdrop {
+      opacity: 0.24;
+    }
+  }
+  @container (max-width: 8.5rem) {
+    h2 {
+      gap: 0.2rem;
+      padding-inline: 0.4rem;
+      letter-spacing: 0;
+    }
+    .phases {
+      gap: 0;
+    }
+  }
+  @container (max-width: 8rem) {
+    .map-icon {
+      display: none;
+    }
+  }
+  @container (max-width: 7.25rem) {
+    h2 {
+      flex-direction: column;
+      padding-block: 0.4rem;
+    }
+    .phases {
+      margin: 0;
+      gap: 3px;
+    }
+    .map a {
+      font-size: 0.75rem;
+      gap: 2px;
+    }
+  }
+</style>

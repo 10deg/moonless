@@ -59,6 +59,8 @@ export const zh: UIStrings = {
   'comments.failedLink': 'GitHub Discussions ↗',
   'comments.noscript': '请启用 JavaScript 查看评论。',
   'works.title': '作品',
+  'works.calendar': '月象日历',
+  'works.openMap': '打开在线地图',
   'works.parents': '源自',
   'works.branch': '分支所属项目',
   'works.peers': '相关项目',

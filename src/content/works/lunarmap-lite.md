@@ -4,7 +4,9 @@ description: 轻量离线月面地图
 thumbnail: ./lunarmap-lite.svg
 repo: https://github.com/10deg/LunarMap_sta/tree/lite
 link: https://10deg.github.io/LunarMap_sta/
+linkStyle: map
 linkLabel: GitHub Pages
+linkPreview: ./previews/lunarmap-lite.png
 parents: [lunarmap]
 publishDate: 2026-12-20
 ---

@@ -85,6 +85,8 @@ export const en = {
 
   // Works
   'works.title': 'Works',
+  'works.calendar': 'Lunar calendar',
+  'works.openMap': 'Open online map',
   'works.parents': 'From',
   'works.branch': 'Branch of',
   'works.peers': 'Related projects',

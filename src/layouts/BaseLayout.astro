@@ -31,7 +31,6 @@ const { title = siteName, description = SITE.description, ogType = 'website', im
 const siteBase = Astro.site ?? new URL(Astro.url.origin);
 const canonicalURL = new URL(Astro.url.pathname, siteBase);
 const imageURL = image ? new URL(image, siteBase) : new URL(withBase(SITE.ogImage), siteBase);
-const fullTitle = title === siteName ? title : `${title} — ${siteName}`;
 
 const currentPath = Astro.url.pathname.replace(/\/?$/, '/');
 const isActive = (href: string) => {
@@ -58,13 +57,13 @@ const isActive = (href: string) => {
     <link rel="canonical" href={canonicalURL} />
     <link rel="sitemap" href={withBase('/sitemap-index.xml')} />
     <link rel="alternate" type="application/rss+xml" title={siteName} href={withBase('/rss.xml')} />
-    <title>{fullTitle}</title>
+    <title>{title}</title>
 
     {/* Astro comment syntax — an HTML comment here would ship on every page. */}
     {/* Open Graph */}
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={siteName} />
-    <meta property="og:title" content={fullTitle} />
+    <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL} />
     {/* Open Graph wants `ja_JP`, not the `ja-JP` of `<html lang>`. */}
@@ -73,7 +72,7 @@ const isActive = (href: string) => {
 
     {/* Twitter */}
     <meta name="twitter:card" content={imageURL ? 'summary_large_image' : 'summary'} />
-    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     {imageURL && <meta name="twitter:image" content={imageURL} />}
     <slot name="head" />

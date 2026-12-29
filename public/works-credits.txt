@@ -1,17 +1,25 @@
-Tsukikage icon © 2026 10deg
-https://github.com/10deg/Tsukikage/blob/main/web/static/tsukikage-logo.png
-
 PlanetPhase icon © 2026 10deg
-https://github.com/10deg/PlanetPhase (web/map/favicon.svg)
+PlanetPhase · 掠月星群 (branding/planetphase-orbit.svg)
+https://github.com/10deg/PlanetPhase/blob/2d596c21734ce14e000c10df7560abd4c46e9471/web/map/lunarmap.png
+Copernicus terrain from SLDEM2015 and LROC WAC via Tsukikage.
+Mars MDIM 2.1, Venus Mariner 10, Mercury MESSENGER.
 
 MoonPalette icon © 2026 MoonPalette contributors
-https://github.com/10deg/MoonPalette (moonpalette/web/logo.svg)
+https://github.com/10deg/MoonPalette/blob/89eb0f03ab731b23b5f431c1f01b2de836ce1552/moonpalette/web/logo.svg
+Lunar maria from Tsukikage, IAU / USGS Planetary Nomenclature.
 
-LunarMap icons © 2026 10deg
-LunarMap · 地球与柏拉图环形山, 2026-12-28
-LunarMap-Tsukikage.svg, LunarMap-Static.svg, LunarMap-Lite.svg
-Plato terrain from SLDEM2015 and LROC WAC via Tsukikage.
-Earth coastlines from Natural Earth.
+Tsukikage, LunarLight and LunarMap icons © 2026 10deg
+Tsukikage and LunarLight share the LunarLight icon, using LROC imagery
+and LOLA elevations from Tsukikage.
+LunarMap, LunarMap Static and LunarMap Lite show Plato's Hook at sunrise.
+Lunar terrain and illumination from SLDEM2015 and LROC WAC via Tsukikage.
+Star positions and relative brightness from the Hipparcos Main Catalogue
+(ESA, 1997, ESA SP-1200, I/239). See sky-credits.txt.
+
+Link previews © 2026 10deg
+Moonless Nights lunar calendars for June 2027 and August 2026.
+Plato in LunarMap Lite (LROC WAC, NASA/GSFC/Arizona State University).
+https://github.com/10deg/LunarMap_sta/blob/main/ACKNOWLEDGEMENTS.md
 
 LunarMap Static map tiles © 2026 10deg
 https://github.com/10deg/LunarMap_sta/tree/gh-pages/tiles/sldem/4

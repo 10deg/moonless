@@ -1,12 +1,15 @@
 ---
 title: LunarLight
-thumbnail: ./tsukikage.png
+thumbnail: ./lunarlight.svg
 repo: https://github.com/10deg/Tsukikage
 link: /works/moon-2027/
-linkLabel: 2027 月象日历
+linkStyle: calendar
+linkLabel: '2027'
+linkPreview: ./previews/moon-2027.png
 additionalLinks:
   - href: /works/moon-2026/
-    label: 2026 月象日历
+    label: '2026'
+    preview: ./previews/moon-2026.png
 parents: [tsukikage]
 relation: branch
 order: 1
