@@ -1,0 +1,21 @@
+---
+import { getCollection } from 'astro:content';
+import LunarShelf from '../../components/LunarShelf.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { lunarAlbums } from '../../lib/albums';
+
+const albums = lunarAlbums(await getCollection('lunar'));
+const items = albums.map(({ slug, title, entries }) => ({
+  path: `/lunar/${slug}/`,
+  title,
+  cover: entries[0].data.albumCover ?? entries[0].data.photos[0].src,
+}));
+---
+
+<BaseLayout
+  title="Lunar"
+  description={items.map(({ title }) => title).join(' · ')}
+  image={items[0]?.cover.src}
+>
+  <LunarShelf items={items} />
+</BaseLayout>

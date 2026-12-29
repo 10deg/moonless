@@ -1,0 +1,198 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { t } from '../i18n';
+import { withBase } from '../lib/url';
+
+interface Props {
+  album?: string;
+  items: { path: string; title: string; cover: ImageMetadata }[];
+}
+
+const { album, items } = Astro.props;
+---
+
+<section
+  class:list={['section', 'shelf', { 'lunar-album': album }]}
+  aria-labelledby="shelf-title"
+  data-pagefind-body={album ? true : undefined}
+>
+  {album ? (
+    <header>
+      <a href={withBase('/lunar/')} aria-label={t('lunar.back')}>
+        <svg viewBox="0 0 28 16" aria-hidden="true">
+          <path d="M27 8H1m7-6L1 8l7 6" />
+        </svg>
+      </a>
+      <h1 id="shelf-title">{album}</h1>
+    </header>
+  ) : (
+    <h1 id="shelf-title" class="visually-hidden" lang="en">
+      Lunar
+    </h1>
+  )}
+  <div class="covers">
+    {items.map(({ path, title, cover }, index) => (
+      <a class="card" href={withBase(path)}>
+        <Image
+          src={cover}
+          alt=""
+          widths={album ? [200, 320, 480, 640] : [320, 480, 720, 960]}
+          sizes={album ? '(max-width: 540px) 45vw, 240px' : '(max-width: 600px) 75vw, 480px'}
+          quality={90}
+          loading={index === 0 ? 'eager' : 'lazy'}
+        />
+        <div class="caption">
+          <h2>{title}</h2>
+          {!album && (
+            <svg viewBox="0 0 28 16" aria-hidden="true">
+              <path d="M1 8h26m-7-6 7 6-7 6" />
+            </svg>
+          )}
+        </div>
+      </a>
+    ))}
+    {items.length === 0 && <p class="archive-empty">{t('photos.empty')}</p>}
+  </div>
+  <slot />
+</section>
+
+<style>
+  .shelf {
+    max-width: 74rem;
+    margin-block: auto;
+  }
+  .shelf:not(.lunar-album):has(.card:only-child) {
+    max-width: 30rem;
+  }
+  .shelf:not(.lunar-album):has(.card:nth-child(2):last-child) {
+    max-width: 60rem;
+  }
+  .shelf:not(.lunar-album) .card {
+    width: 100%;
+    max-width: 30rem;
+    justify-self: center;
+  }
+  .lunar-album {
+    container-type: inline-size;
+    max-width: 58rem;
+    margin-block: 0 2rem;
+  }
+  .covers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(18.5rem, 100%), 1fr));
+    gap: clamp(1.25rem, 3vw, 2.5rem);
+  }
+  .lunar-album .covers {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(0.75rem, 2cqi, 1.25rem);
+  }
+  @container (width < 46rem) {
+    .lunar-album .covers {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @container (width < 32rem) {
+    .lunar-album .covers {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  header,
+  header a,
+  .caption {
+    display: flex;
+    align-items: center;
+  }
+  header {
+    gap: 0.75rem;
+    padding-bottom: 0.75rem;
+    border-bottom: var(--hairline);
+    margin-bottom: 1.25rem;
+  }
+  header a {
+    margin-inline-start: -0.5rem;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    color: var(--color-muted);
+  }
+  h1,
+  h2 {
+    font-size: clamp(1.25rem, 2vw, 1.625rem);
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
+  }
+  .card {
+    display: block;
+    overflow: hidden;
+    border-radius: 1rem;
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-panel);
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+  .caption {
+    gap: 0.75rem;
+    padding: clamp(0.875rem, 2vw, 1.375rem);
+  }
+  .lunar-album .card {
+    display: flex;
+    flex-direction: column;
+    border-radius: 0.75rem;
+  }
+  .lunar-album .caption {
+    flex: 1;
+    padding: 0.675rem clamp(0.5rem, 1.5cqi, 0.875rem);
+  }
+  .lunar-album h2 {
+    font-size: clamp(0.875rem, 2.4cqi, 1.125rem);
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+    text-wrap: balance;
+  }
+  .caption svg {
+    margin-left: auto;
+    color: var(--color-muted);
+  }
+  svg {
+    flex: none;
+    width: 1.75rem;
+    fill: none;
+    stroke: currentColor;
+  }
+  .card:is(:hover, :focus-visible) {
+    border-color: var(--color-accent);
+  }
+  header a:hover,
+  .card:is(:hover, :focus-visible) svg {
+    color: var(--color-accent-hover);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .card,
+    svg {
+      transition:
+        border-color 180ms,
+        transform 180ms;
+    }
+    .card:is(:hover, :focus-visible) svg {
+      transform: translateX(0.2rem);
+    }
+  }
+  @media (max-width: 360px) {
+    .caption {
+      gap: 0.5rem;
+      padding: 0.75rem;
+    }
+    h2 {
+      font-size: 1.125rem;
+    }
+    .card svg {
+      width: 1.25rem;
+    }
+  }
+</style>

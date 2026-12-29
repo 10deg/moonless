@@ -1,0 +1,104 @@
+---
+import { getCollection } from 'astro:content';
+import LunarShelf from '../../components/LunarShelf.astro';
+import { t } from '../../i18n';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { lunarAlbumPages } from '../../lib/albums';
+import { withBase } from '../../lib/url';
+
+export async function getStaticPaths() {
+  return lunarAlbumPages(await getCollection('lunar')).map((page) => ({
+    params: { album: page.path },
+    props: page,
+  }));
+}
+
+const { title, entries, index, paths } = Astro.props;
+const pageTitle = index === 0 ? title : `${title} · ${t('lunar.page', { page: index + 1 })}`;
+const links = paths.map((path) => withBase(`/lunar/${path}/`));
+// Keep five consecutive numbers within reach on small screens, including at either end.
+const start = Math.max(0, Math.min(index - 2, links.length - 5));
+const items = entries.map(({ id, data }) => ({
+  path: `/lunar/${id}/`,
+  title: data.cardTitle ?? data.title,
+  cover: data.photos[0].src,
+}));
+---
+
+<BaseLayout
+  title={`${pageTitle} — Lunar`}
+  description={entries
+    .slice(0, 3)
+    .map(({ data }) => data.title)
+    .join(' · ')}
+  image={(entries[0].data.albumCover ?? items[0].cover).src}
+>
+  <LunarShelf album={title} items={items}>
+    {links.length > 1 && (
+      <nav aria-label={t('pagination.label')} data-pagefind-ignore>
+        {index > 0 ? (
+          <a rel="prev" href={links[index - 1]} aria-label={t('lunar.previousPage')}>
+            ←
+          </a>
+        ) : (
+          <span aria-hidden="true">←</span>
+        )}
+        {links.map((href, i) => (
+          <a
+            href={href}
+            aria-label={t('lunar.page', { page: i + 1 })}
+            aria-current={index === i ? 'page' : undefined}
+            class:list={{ distant: i < start || i >= start + 5 }}
+          >
+            {i + 1}
+          </a>
+        ))}
+        {index < links.length - 1 ? (
+          <a rel="next" href={links[index + 1]} aria-label={t('lunar.nextPage')}>
+            →
+          </a>
+        ) : (
+          <span aria-hidden="true">→</span>
+        )}
+      </nav>
+    )}
+  </LunarShelf>
+</BaseLayout>
+
+<style>
+  nav {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: clamp(1.25rem, 3cqi, 2rem);
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+  nav :is(a, span) {
+    display: grid;
+    place-items: center;
+    width: min(2.75rem, 14cqi);
+    height: 2.75rem;
+    border-radius: 50%;
+  }
+  [rel],
+  span {
+    font-size: 1.25rem;
+  }
+  span {
+    opacity: 0.35;
+  }
+  a:hover {
+    background: var(--color-soft);
+  }
+  [aria-current='page'] {
+    color: var(--color-text);
+    background: var(--color-accent-soft);
+  }
+  @container (width < 31rem) {
+    nav .distant {
+      display: none;
+    }
+  }
+</style>

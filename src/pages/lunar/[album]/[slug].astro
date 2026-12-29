@@ -1,0 +1,223 @@
+---
+import '@fontsource-variable/fraunces/standard-italic.css';
+import { getCollection, render } from 'astro:content';
+import Dateline from '../../../components/Dateline.astro';
+import LunarViewer from '../../../components/LunarViewer.astro';
+import { t } from '../../../i18n';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { lunarPosts } from '../../../lib/albums';
+import { withBase } from '../../../lib/url';
+
+export async function getStaticPaths() {
+  return lunarPosts(await getCollection('lunar'));
+}
+
+const { entry, albumPath, previous, next, related } = Astro.props;
+const { title, album, photos, publishDate, source } = entry.data;
+const { Content } = await render(entry);
+---
+
+<BaseLayout title={title} description={photos[0].alt} image={photos[0].src.src} ogType="article">
+  <article class="section lunar-post" data-pagefind-body>
+    <LunarViewer photos={photos} panorama={entry.data.panorama}>
+      <a slot="back" class="back" href={withBase(`/lunar/${albumPath}/`)} data-pagefind-ignore>
+        <svg viewBox="0 0 28 16" aria-hidden="true">
+          <path d="M27 8H1m7-6L1 8l7 6" />
+        </svg>
+        {album}
+      </a>
+      <div class="story">
+        <h1>{title}</h1>
+        <div class="prose">
+          <Content />
+        </div>
+        <footer class="entry-meta">
+          <Dateline date={publishDate} />
+          {source && (
+            <a href={source.url} target="_blank" rel="noopener noreferrer">
+              {source.author} · {t('lunar.original')} <span aria-hidden="true">↗</span>
+            </a>
+          )}
+        </footer>
+        {related.length > 0 && (
+          <aside class="related" data-pagefind-ignore>
+            <h2>{t('post.relatedEyebrow')}</h2>
+            {related.map((post) => (
+              <a href={withBase(`/lunar/${post.id}/`)}>{post.title}</a>
+            ))}
+          </aside>
+        )}
+        {(previous || next) && (
+          <nav aria-label={t('post.adjacentLabel')} data-pagefind-ignore>
+            {previous && (
+              <a rel="prev" href={withBase(`/lunar/${previous.id}/`)}>
+                <span>← {t('post.previous')}</span>
+                {previous.title}
+              </a>
+            )}
+            {next && (
+              <a rel="next" href={withBase(`/lunar/${next.id}/`)}>
+                <span>{t('post.next')} →</span>
+                {next.title}
+              </a>
+            )}
+          </nav>
+        )}
+      </div>
+    </LunarViewer>
+  </article>
+</BaseLayout>
+
+<style>
+  .lunar-post {
+    max-width: 78rem;
+    margin-block: auto;
+  }
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 44px;
+    color: var(--color-muted);
+    font: 1.125rem/1.5 var(--font-display);
+    letter-spacing: 0.04em;
+  }
+  .back:hover {
+    color: var(--color-accent-hover);
+  }
+  svg {
+    width: 1.75rem;
+    stroke: currentColor;
+    fill: none;
+  }
+  .story {
+    align-self: center;
+    font: clamp(1.0625rem, 1.35vw, 1.125rem)/1.88 var(--font-display);
+    overflow-wrap: anywhere;
+    container-type: inline-size;
+  }
+  h1 {
+    font-size: clamp(1.25rem, 6.6cqi, 1.625rem);
+    line-height: 1.4;
+    letter-spacing: 0.015em;
+    margin-bottom: 1.25rem;
+    text-wrap: balance;
+  }
+  .prose {
+    line-height: inherit;
+    letter-spacing: 0.02em;
+    text-wrap: pretty;
+  }
+  .prose :global(blockquote),
+  .prose :global(.subject) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.75rem;
+    letter-spacing: normal;
+  }
+  .prose :global(blockquote) {
+    margin: 0 0 2.25rem;
+    border: 0;
+    padding: 0;
+    font-size: 0.9em;
+  }
+  .prose :global(blockquote em) {
+    color: var(--color-text);
+    font:
+      italic 350 clamp(1rem, 5.4cqi, 1.1875rem)/1.7 'Fraunces Variable',
+      var(--font-display);
+    font-optical-sizing: auto;
+  }
+  .prose :global(cite) {
+    font-style: normal;
+  }
+  .prose :global(cite a) {
+    white-space: nowrap;
+    text-decoration: underline;
+    text-decoration-color: var(--color-line-strong);
+    text-underline-offset: 0.25em;
+  }
+  .prose :global(.subject) {
+    flex-direction: column;
+    margin-bottom: 1.75rem;
+  }
+  .prose :global(.coordinates) {
+    font: 0.875rem/1.6 var(--font-body);
+    margin-block: 0.25rem;
+    color: var(--color-muted);
+  }
+  .prose :global(hr) {
+    width: 3rem;
+    margin: 2rem 0 1.25rem;
+    border: 0;
+    border-top: 1px solid var(--color-line-strong);
+  }
+  .prose :global(hr ~ p) {
+    font-size: 0.92em;
+  }
+  .prose :global(sup) {
+    font-size: 0.72em;
+    line-height: 0;
+  }
+  .prose :global([id^='ref-']:target) {
+    color: var(--color-accent-hover);
+    background: var(--color-accent-soft);
+  }
+  .prose :global(a) {
+    color: var(--color-accent);
+    text-decoration: none;
+  }
+  .prose :global(a:hover) {
+    color: var(--color-accent-hover);
+    text-decoration: underline;
+  }
+  .prose :global(a[href^='#photo-']) {
+    white-space: nowrap;
+  }
+  .prose :global(a[href^='../']) {
+    text-decoration: underline;
+    text-decoration-color: var(--color-line-strong);
+    text-underline-offset: 0.22em;
+  }
+  footer {
+    margin-top: 1.5rem;
+    gap: 0.5rem 1.25rem;
+    font: 0.8125rem/1.5 var(--font-body);
+  }
+  .related,
+  nav {
+    margin-top: 1.5rem;
+    border-top: var(--hairline);
+    padding-top: 1.125rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .related h2,
+  nav span {
+    display: block;
+    color: var(--color-muted);
+    font: 0.8rem/1.6 var(--font-body);
+  }
+  nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+  nav a[rel='next'] {
+    grid-column: 2;
+    text-align: right;
+  }
+  nav a {
+    text-wrap: balance;
+  }
+  @media (max-width: 960px) {
+    .lunar-post {
+      max-width: 35rem;
+    }
+    .story {
+      font-size: clamp(1rem, 4.35vw, 1.125rem);
+    }
+  }
+</style>

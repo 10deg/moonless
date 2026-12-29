@@ -4,6 +4,20 @@
 
 使用 `npm ci` 安装依赖，运行 `npm run check` 检查类型。项目使用 TypeScript 7。由于 `@astrojs/check` 0.9.12 仅支持 TypeScript 5 和 6，`tools/astro-check` 工作区另用 TypeScript 6 检查 Astro 模板。
 
+## Lunar
+
+[Lunar 100](src/content/lunar/lunar-100/) 是 Lunar 下的第一个相册。每个相册在 `src/content/lunar/` 下对应一个子目录，目录名用于网址，`album` 用于显示名称。默认用第一篇的首图作相册封面。在第一篇的属性中填写 `albumCover: ./cover.jpg` 即可单独指定封面。
+
+每篇图文有独立页面。沿用[第一篇](src/content/lunar/lunar-100/001-moon.md)的格式，按编号命名 Markdown 文件，将照片放在同一目录，按展示顺序填写 `photos`。首图用作文章封面。`title` 是文章标题，`cardTitle` 可单独指定封面标题，`source` 记录原文出处。正文用 `[图4](#photo-4)` 链接到第四张图。相册按文件名中的数字顺序排列图文，隐藏标有 `draft: true` 的草稿。
+
+相册目录根据可用宽度显示 2 至 4 列，每页 12 篇。超过一页时会自动生成页码和翻页链接，第二页起的网址为 `/lunar/lunar-100/page/2/` 等。文章页的返回链接指向这篇文章所在的目录页。
+
+[观月笔记](src/content/lunar/observing-notes/) 收录不属于 Lunar 100 的文章，文件名以发布日期开头。两篇文章共用的照片可以放进 `src/content/lunar/_shared/`，各自在 `photos` 中用 `../_shared/文件名` 引用，图号按各篇的顺序计算。
+
+如果两张等高照片分别是同一幅图的左右两半，可以像 [70mm 观月笔记](src/content/lunar/observing-notes/2024-11-21-70mm.md) 一样设置 `panorama: [2, 3]`，按左、右顺序填写图号。点击任一张可在浮窗里连续查看两半，支持鼠标滚轮、拖动、双击和双指缩放。原图和相册中的顺序不变。
+
+引用同册文章可以写 `[亚平宁山脉](../004-apennines/)`，跨册则写 `[观月笔记 | 蛇谷](../../observing-notes/2026-11-04-snake-valley/)`。构建时会在被引用的文章下方自动添加返回链接。已经列在上一篇或下一篇的文章会从相关文章里去重。
+
 ## 月象日历
 
 从 Works 页的 LunarLight 分支可以打开 [2027 月象日历](https://10deg.github.io/moonless/works/moon-2027/) 和 [2026 月象日历](https://10deg.github.io/moonless/works/moon-2026/)。日历按北京时间列出北纬 30°、东经 120°、海拔 0 米的月亮天象，支持地心和站心筛选。打开或重置时默认选中当天，若当天不在所选年份内，则选中该年 1 月 1 日。日历默认显示晴夜，背景独立于网站其他页面，可切换亮色与纯色背景。

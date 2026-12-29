@@ -62,6 +62,36 @@ const blog = defineCollection({
     }),
 });
 
+const lunar = defineCollection({
+  loader: glob({ pattern: '*/[^_]*.{md,mdx}', base: './src/content/lunar' }),
+  schema: ({ image }) =>
+    z
+      .object({
+        album: z.string().trim().min(1),
+        albumCover: image().optional(),
+        title: z.string().trim().min(1),
+        cardTitle: z.string().trim().min(1).optional(),
+        publishDate: z.coerce.date(),
+        draft: z.boolean().default(false),
+        source: z.object({ author: z.string(), url: z.url() }).optional(),
+        panorama: z.tuple([z.number().int().positive(), z.number().int().positive()]).optional(),
+        photos: z
+          .array(
+            z.object({
+              src: image(),
+              alt: z.string().trim().min(1),
+            }),
+          )
+          .min(1),
+      })
+      .refine(
+        ({ photos, panorama }) =>
+          !panorama ||
+          (panorama[0] !== panorama[1] && panorama.every((number) => number <= photos.length)),
+        'A panorama needs two distinct photo numbers from this article.',
+      ),
+});
+
 const photos = defineCollection({
   loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/photos' }),
   schema: ({ image }) =>
@@ -106,4 +136,4 @@ const about = defineCollection({
   }),
 });
 
-export const collections = { home, works, blog, photos, pieces, about };
+export const collections = { home, works, blog, lunar, photos, pieces, about };

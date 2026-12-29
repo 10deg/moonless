@@ -91,6 +91,7 @@ export type NavItem =
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: '/blog/', labelKey: 'nav.blog' },
   { href: '/works/', labelKey: 'nav.works' },
+  { href: '/lunar/', label: 'Lunar' },
   { href: '/photos/', labelKey: 'nav.photos' },
   { href: '/pieces/', labelKey: 'nav.pieces' },
   { href: '/about/', labelKey: 'nav.about' },

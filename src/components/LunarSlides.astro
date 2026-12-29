@@ -1,0 +1,204 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { t } from '../i18n';
+
+interface Props {
+  photos: CollectionEntry<'lunar'>['data']['photos'];
+  panorama?: CollectionEntry<'lunar'>['data']['panorama'];
+  expanded?: boolean;
+}
+const { photos, panorama, expanded = false } = Astro.props;
+---
+
+<div class:list={['stage', { expanded }]}>
+  <div class="track">
+    {photos.map(({ src, alt }, index) => {
+      const side = panorama?.indexOf(index + 1) ?? -1;
+      return (
+        <a
+          id={expanded ? undefined : `photo-${index + 1}`}
+          href={src.src}
+          data-panorama-side={side >= 0 ? side : undefined}
+          data-astro-reload
+          aria-haspopup={expanded && side < 0 ? undefined : 'dialog'}
+          aria-label={side >= 0 ? `${t('lunar.openPanorama')} · ${alt}` : undefined}
+          title={side >= 0 ? undefined : expanded ? t('lunar.close') : t('lunar.viewer')}
+        >
+          <img
+            src={src.src}
+            width={src.width}
+            height={src.height}
+            alt={alt}
+            loading={index === 0 && !expanded ? 'eager' : 'lazy'}
+            decoding="async"
+          />
+          {side >= 0 && (
+            <span class="panorama-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10" cy="10" r="7" />
+                <path d="M15 15l6 6M7 10h6m-3-3v6" />
+              </svg>
+            </span>
+          )}
+        </a>
+      );
+    })}
+  </div>
+  {photos.length > 1 && (
+    <>
+      <button class="prev" type="button" aria-label={t('lunar.previous')} disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 4-8 8 8 8" />
+        </svg>
+      </button>
+      <button class="next" type="button" aria-label={t('lunar.next')}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m9 4 8 8-8 8" />
+        </svg>
+      </button>
+    </>
+  )}
+  <slot />
+</div>
+
+<style>
+  .stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    max-height: max(16rem, calc(100svh - 2 * var(--edge) - 13rem));
+  }
+  .stage.expanded {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-rows: minmax(0, 1fr) auto 44px;
+    height: 100%;
+    aspect-ratio: auto;
+    min-height: 0;
+    max-height: none;
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+  .expanded .track {
+    position: relative;
+    grid-area: 1 / 1 / 2 / -1;
+  }
+  .track {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  a {
+    flex: 0 0 100%;
+    min-width: 0;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+    cursor: zoom-in;
+  }
+  a:focus-visible {
+    outline-offset: -2px;
+  }
+  .expanded a {
+    cursor: zoom-out;
+  }
+  a[data-panorama-side] {
+    position: relative;
+    cursor: zoom-in;
+  }
+  .panorama-icon {
+    position: absolute;
+    inset: auto auto 0.875rem 50%;
+    transform: translateX(-50%);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: #fff;
+    background: rgb(7 12 21 / 80%);
+    border: 1px solid rgb(255 255 255 / 45%);
+    border-radius: 50%;
+    box-shadow: 0 2px 12px rgb(0 0 0 / 30%);
+    backdrop-filter: blur(8px);
+  }
+  .panorama-icon svg {
+    width: 1.375rem;
+  }
+  a:is(:hover, :focus-visible) .panorama-icon {
+    color: var(--color-accent-hover);
+    border-color: currentColor;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  button {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(24 27 34 / 65%);
+    color: white;
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.25;
+    cursor: default;
+  }
+  .prev {
+    left: 0.5rem;
+  }
+  .next {
+    right: 0.5rem;
+  }
+  .expanded button {
+    position: static;
+    transform: none;
+    grid-row: 3;
+    background: transparent;
+  }
+  .expanded .prev {
+    grid-column: 1;
+    justify-self: end;
+  }
+  .expanded .next {
+    grid-column: 3;
+  }
+  svg {
+    width: 1.125rem;
+    stroke: currentColor;
+    stroke-width: 2;
+    fill: none;
+  }
+  @media (hover: hover) {
+    .stage:not(.expanded, :hover, :focus-within) button {
+      opacity: 0;
+    }
+    button:hover:not(:disabled) {
+      background: rgb(55 60 72 / 85%);
+    }
+  }
+  @media (max-width: 960px) {
+    .stage:not(.expanded) {
+      aspect-ratio: 4 / 3;
+      max-height: 65svh;
+    }
+  }
+  @media (hover: none) and (max-width: 960px) {
+    .stage:not(.expanded) button {
+      display: none;
+    }
+  }
+  :global(lunar-viewer:not(:defined)) button {
+    display: none;
+  }
+</style>

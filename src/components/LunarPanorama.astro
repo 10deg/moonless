@@ -1,0 +1,268 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { t } from '../i18n';
+
+interface Props {
+  photos: CollectionEntry<'lunar'>['data']['photos'];
+  pair: [number, number];
+}
+const { photos, pair } = Astro.props;
+const [left, right] = pair;
+---
+
+<dialog class="panorama" aria-label={t('lunar.panorama')} data-pagefind-ignore>
+  <div class="window">
+    <div class="title">
+      {t('lunar.panorama')}
+      <span>{t('lunar.pair', { left, right })}</span>
+    </div>
+    <div class="help">
+      <span>{t('lunar.mouseHelp')}</span>
+      <span>{t('lunar.touchHelp')}</span>
+    </div>
+    <div class="surface">
+      <div class="pair">
+        {pair.map((number) => {
+          const { src, alt } = photos[number - 1];
+          return (
+            <img
+              src={src.src}
+              width={src.width}
+              height={src.height}
+              alt={alt}
+              loading="lazy"
+              decoding="async"
+              draggable="false"
+            />
+          );
+        })}
+        <canvas width="0" height="0" aria-hidden="true"></canvas>
+      </div>
+    </div>
+    <div class="tools">
+      <button
+        type="button"
+        data-action="out"
+        title={t('lunar.zoomOut')}
+        aria-label={t('lunar.zoomOut')}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12h14" />
+        </svg>
+      </button>
+      <output aria-live="off"></output>
+      <button
+        type="button"
+        data-action="in"
+        title={t('lunar.zoomIn')}
+        aria-label={t('lunar.zoomIn')}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12h14M12 5v14" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        data-action="actual"
+        title={t('lunar.actualSize')}
+        aria-label={t('lunar.actualSize')}
+      >
+        1:1
+      </button>
+      <button type="button" data-action="fit" title={t('lunar.fit')} aria-label={t('lunar.fit')}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9V5h4m8 0h4v4m0 6v4h-4M8 19H4v-4" />
+          <rect x="8" y="9" width="8" height="6" rx="0.5" />
+        </svg>
+      </button>
+    </div>
+    <button
+      type="button"
+      class="dismiss"
+      data-action="close"
+      aria-label={t('lunar.close')}
+      autofocus
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m5 5 14 14M19 5 5 19" />
+      </svg>
+    </button>
+  </div>
+</dialog>
+
+<style>
+  .panorama {
+    width: min(94vw, 100rem);
+    height: min(92dvh, 68rem);
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 1rem;
+    background: var(--color-base);
+    color: var(--color-text);
+    box-shadow: 0 1rem 5rem rgb(0 0 0 / 50%);
+  }
+  .panorama::backdrop {
+    background: rgb(0 0 0 / 76%);
+    backdrop-filter: blur(5px);
+  }
+  .window {
+    height: 100%;
+    display: grid;
+    grid-template-areas: 'title help tools close' 'image image image image';
+    grid-template-columns: auto 1fr auto auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: center;
+    background: var(--color-panel);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .title {
+    grid-area: title;
+    margin: 0.75rem 0 0.75rem 1.25rem;
+    font: 1.125rem/1.4 var(--font-display);
+  }
+  .title span,
+  .help {
+    color: var(--color-muted);
+    font: 0.8125rem/1.5 var(--font-body);
+  }
+  .title span {
+    margin-left: 0.75rem;
+    white-space: nowrap;
+  }
+  .help {
+    grid-area: help;
+    text-align: center;
+  }
+  .help span:last-child {
+    display: none;
+  }
+  .surface {
+    grid-area: image;
+    position: relative;
+    overflow: hidden;
+    align-self: stretch;
+    background: #000;
+    touch-action: none;
+    cursor: zoom-in;
+  }
+  .surface[data-movable] {
+    cursor: grab;
+  }
+  .surface[data-movable]:active {
+    cursor: grabbing;
+  }
+  .pair {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: max-content;
+    display: flex;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+  .pair img {
+    display: block;
+    flex: none;
+    max-width: none;
+  }
+  .pair canvas {
+    position: absolute;
+    inset: 0;
+  }
+  .tools {
+    grid-area: tools;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  output,
+  button {
+    font: 0.875rem var(--font-mono);
+  }
+  output {
+    min-width: 3rem;
+    text-align: center;
+  }
+  button {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: none;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    border-radius: 50%;
+    padding: 0;
+    touch-action: manipulation;
+  }
+  button:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  button:enabled:is(:hover, :focus-visible) {
+    color: var(--color-accent-hover);
+    background: var(--color-accent-soft);
+  }
+  svg {
+    width: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 1.6;
+  }
+  .dismiss {
+    grid-area: close;
+    margin: 0.5rem 0.5rem 0.5rem 1rem;
+  }
+  @media (pointer: coarse) {
+    .help span:first-child {
+      display: none;
+    }
+    .help span:last-child {
+      display: inline;
+    }
+  }
+  @media (max-width: 820px) {
+    .panorama {
+      width: calc(100vw - 1rem);
+      height: calc(100dvh - 1.5rem);
+    }
+    .help {
+      display: none;
+    }
+    .title {
+      margin-left: 0.75rem;
+      font-size: 1rem;
+    }
+    .dismiss {
+      margin: 0.25rem;
+    }
+  }
+  @media (max-width: 620px) {
+    .window {
+      grid-template-areas: 'title close' 'image image' 'help help' 'tools tools';
+      grid-template-columns: 1fr auto;
+      grid-template-rows: auto minmax(0, 1fr) auto auto;
+    }
+    .help {
+      display: block;
+      margin-top: 0.625rem;
+    }
+    .tools {
+      gap: 0.5rem;
+      padding-block: 0.125rem max(0.5rem, env(safe-area-inset-bottom));
+    }
+  }
+  @media (max-height: 480px) {
+    .help {
+      display: none;
+    }
+    .tools {
+      padding-block: 0;
+    }
+  }
+</style>

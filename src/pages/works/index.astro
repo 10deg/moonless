@@ -69,7 +69,7 @@ const layout = branchLayout(rows);
               <circle cx="3" cy="3" r="2.2" fill="currentColor" stroke="none"></circle>
             </marker>
             <marker
-              id="derived-arrow"
+              id="work-arrow"
               viewBox="0 0 10 10"
               refX="8"
               refY="5"
@@ -230,10 +230,7 @@ const layout = branchLayout(rows);
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         path.setAttribute('d', connector(start, end, bounds.width, relation));
         path.setAttribute('marker-start', 'url(#port)');
-        path.setAttribute(
-          'marker-end',
-          relation === 'derived' ? 'url(#derived-arrow)' : 'url(#port)',
-        );
+        path.setAttribute('marker-end', relation === 'peer' ? 'url(#port)' : 'url(#work-arrow)');
         path.dataset.from = from;
         path.dataset.to = to;
         paths.append(path);

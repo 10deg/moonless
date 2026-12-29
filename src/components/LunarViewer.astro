@@ -1,0 +1,333 @@
+---
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import { t } from '../i18n';
+import LunarSlides from './LunarSlides.astro';
+import LunarPanorama from './LunarPanorama.astro';
+
+interface Props {
+  photos: CollectionEntry<'lunar'>['data']['photos'];
+  panorama?: CollectionEntry<'lunar'>['data']['panorama'];
+}
+const { photos, panorama } = Astro.props;
+---
+
+<lunar-viewer>
+  <div class="gallery" data-pagefind-ignore>
+    <slot name="back" />
+    <LunarSlides photos={photos} panorama={panorama} />
+    {photos.length > 1 && (
+      <div class="indicators">
+        {photos.map(({ src }, i) => (
+          <a
+            href={`#photo-${i + 1}`}
+            aria-current={i === 0 ? 'true' : undefined}
+            aria-label={t('lunar.select', { index: i + 1 })}
+          >
+            <Image src={src} width={144} alt="" />
+            <span>{i + 1}</span>
+          </a>
+        ))}
+      </div>
+    )}
+  </div>
+  <slot />
+  <dialog class="lightbox" aria-label={t('lunar.viewer')} data-pagefind-ignore>
+    <LunarSlides photos={photos} panorama={panorama} expanded>
+      <p class="caption"></p>
+      <output aria-live="polite"></output>
+    </LunarSlides>
+    <button type="button" class="close" aria-label={t('lunar.close')} autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m5 5 14 14m0-14L5 19" />
+      </svg>
+    </button>
+  </dialog>
+  {panorama && <LunarPanorama photos={photos} pair={panorama} />}
+</lunar-viewer>
+
+<script>
+  import { attachPanorama } from '../lib/lunar-panorama';
+
+  class LunarViewer extends HTMLElement {
+    private events = new AbortController();
+
+    connectedCallback() {
+      this.events = new AbortController();
+      const { signal } = this.events;
+      const gallery = this.querySelector<HTMLElement>('.gallery')!;
+      const dialog = this.querySelector<HTMLDialogElement>('.lightbox')!;
+      const panorama = this.querySelector<HTMLDialogElement>('dialog.panorama');
+      const openPanorama = panorama && attachPanorama(panorama, signal);
+      const caption = dialog.querySelector('p')!;
+      const counter = dialog.querySelector('output')!;
+      const inline = gallery.querySelector<HTMLElement>('.track')!;
+      const expanded = dialog.querySelector<HTMLElement>('.track')!;
+      const strip = gallery.querySelector<HTMLElement>('.indicators');
+      const indicators = gallery.querySelectorAll<HTMLAnchorElement>('.indicators a');
+      const images = inline.querySelectorAll('img');
+      const count = inline.childElementCount;
+      let current = 0;
+
+      const update = (index: number) => {
+        current = index;
+        for (const track of [inline, expanded]) {
+          const stage = track.parentElement!;
+          if (count > 1) {
+            stage.querySelector<HTMLButtonElement>('.prev')!.disabled = index === 0;
+            stage.querySelector<HTMLButtonElement>('.next')!.disabled = index === count - 1;
+          }
+          track.querySelectorAll('a').forEach((link, i) => {
+            link.tabIndex = i === index ? 0 : -1;
+          });
+        }
+        indicators.forEach((link, i) => {
+          if (i === index) link.setAttribute('aria-current', 'true');
+          else link.removeAttribute('aria-current');
+        });
+        const active = indicators[index];
+        if (strip && active && strip.clientWidth) {
+          const left = active.offsetLeft;
+          if (
+            left < strip.scrollLeft ||
+            left + active.offsetWidth > strip.scrollLeft + strip.clientWidth
+          ) {
+            strip.scrollLeft = left - (strip.clientWidth - active.offsetWidth) / 2;
+          }
+        }
+        caption.textContent = images[index].alt;
+        counter.textContent = `${index + 1} / ${count}`;
+      };
+
+      const show = (index: number) => {
+        if (index < 0 || index >= count) return;
+        const track = dialog.open ? expanded : inline;
+        track.scrollLeft = index * track.clientWidth;
+        update(index);
+      };
+
+      // Both views use native scroll snapping, including trackpads and touch.
+      for (const track of [inline, expanded]) {
+        track.onscroll = () => {
+          if (track !== (dialog.open ? expanded : inline) || !track.clientWidth) return;
+          const index = Math.round(track.scrollLeft / track.clientWidth);
+          if (index !== current && index >= 0 && index < count) update(index);
+        };
+      }
+
+      this.onclick = (event) => {
+        if (
+          !(event.target instanceof Element) ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey
+        )
+          return;
+        const target = event.target.closest('a, button');
+        if (!target) return;
+        const ref = target.getAttribute('href')?.match(/^#photo-(\d+)$/);
+        if (ref) {
+          event.preventDefault();
+          // Once the reader has scrolled past the gallery, open the referenced
+          // photo in place so closing it returns to the same line of text.
+          if (!gallery.contains(target) && inline.getBoundingClientRect().bottom <= 0) {
+            dialog.showModal();
+          }
+          show(Number(ref[1]) - 1);
+          if (!dialog.open && !gallery.contains(target)) {
+            gallery.scrollIntoView({ block: 'nearest' });
+          }
+        } else if (openPanorama && target.hasAttribute('data-panorama-side')) {
+          event.preventDefault();
+          openPanorama(Number(target.getAttribute('data-panorama-side')));
+        } else if (target.matches('.prev, .next')) {
+          show(current + (target.matches('.next') ? 1 : -1));
+        } else if (target.matches('.track a, .close')) {
+          event.preventDefault();
+          if (dialog.open) dialog.close();
+          else {
+            dialog.showModal();
+            show(current);
+          }
+        }
+      };
+      dialog.onclose = () => show(current);
+      window.addEventListener('resize', () => show(current), { signal });
+      document.addEventListener(
+        'keydown',
+        (event) => {
+          if (
+            panorama?.open ||
+            event.altKey ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.defaultPrevented ||
+            document.querySelector(':popover-open') ||
+            (event.target instanceof Element && event.target.matches('input, textarea, select'))
+          )
+            return;
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+          event.preventDefault();
+          show(current + (event.key === 'ArrowRight' ? 1 : -1));
+        },
+        { signal },
+      );
+      update(0);
+    }
+
+    disconnectedCallback() {
+      this.events.abort();
+    }
+  }
+  if (!customElements.get('lunar-viewer')) customElements.define('lunar-viewer', LunarViewer);
+</script>
+
+<style>
+  lunar-viewer {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(21rem, 1fr);
+    align-items: start;
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+  }
+  .gallery {
+    position: sticky;
+    top: var(--edge);
+    min-width: 0;
+  }
+  .indicators {
+    position: relative;
+    display: flex;
+    width: max-content;
+    max-width: 100%;
+    overflow-x: auto;
+    gap: 1rem;
+    margin: 1.25rem auto 0;
+    padding: 0.25rem;
+    scrollbar-width: thin;
+  }
+  .indicators a {
+    position: relative;
+    flex: none;
+    width: 3.75rem;
+    height: 5rem;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    background: var(--color-surface);
+  }
+  .indicators img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .indicators span {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 1.125rem 0.45rem 0.45rem;
+    background: linear-gradient(transparent, rgb(0 0 0 / 75%));
+    text-align: right;
+    color: #fff;
+    font-size: 0.875rem;
+  }
+  .indicators a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--color-line-strong);
+    border-radius: inherit;
+  }
+  .indicators a:hover::after {
+    border-color: var(--color-accent-hover);
+  }
+  .indicators a[aria-current]::after {
+    border: 2px solid var(--color-accent);
+  }
+  :global(html:has(lunar-viewer dialog[open])) {
+    overflow: hidden;
+  }
+  .lightbox[open] {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    color: var(--color-text);
+  }
+  .lightbox::backdrop {
+    background: rgb(0 0 0 / 97%);
+  }
+  .close {
+    position: absolute;
+    top: max(0.5rem, env(safe-area-inset-top));
+    right: max(0.5rem, env(safe-area-inset-right));
+    background: rgb(0 0 0 / 55%);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    width: 44px;
+    height: 44px;
+    color: inherit;
+    cursor: pointer;
+  }
+  .close svg {
+    width: 1.375rem;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    fill: none;
+  }
+  .caption {
+    grid-area: 2 / 1 / 3 / -1;
+    text-align: center;
+    text-wrap: balance;
+    margin: 0.5rem 1rem 0;
+    color: var(--color-muted);
+    font: 0.875rem/1.6 var(--font-display);
+  }
+  output {
+    grid-area: 3 / 2;
+    align-self: center;
+    padding: 0 1rem;
+    font: 0.8125rem/1.6 var(--font-mono);
+  }
+  @media (max-width: 960px) {
+    lunar-viewer {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    .gallery {
+      position: static;
+    }
+    .indicators {
+      gap: 0;
+      padding: 0;
+      margin-block: 0;
+    }
+    .indicators a {
+      display: grid;
+      place-items: center;
+      width: 1.5rem;
+      height: 2.75rem;
+      background: transparent;
+    }
+    .indicators img,
+    .indicators span {
+      display: none;
+    }
+    .indicators a::after {
+      position: static;
+      width: 5px;
+      height: 5px;
+      background: var(--color-line-strong);
+      border: 0;
+    }
+    .indicators a[aria-current]::after {
+      width: 12px;
+      background: var(--color-text);
+      border: 0;
+    }
+  }
+</style>
