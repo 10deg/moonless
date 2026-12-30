@@ -4,6 +4,7 @@ import {
   actionConnector,
   arrange,
   branchLayout,
+  calendarMapConnector,
   connector,
   workNodes,
 } from '../src/lib/workflow.ts';
@@ -52,6 +53,17 @@ test('web arrows point from each project to its button above, below or on the ri
   assert.equal(actionConnector(card, beside), 'M237,102 H265');
 });
 
+test('the calendar links to the left of the map or below its horizontal project arrow', () => {
+  const calendar = { x: 80, bottom: 200 };
+  const below = { left: 175, right: 285, top: 250, bottom: 296 };
+  const beside = { left: 290, right: 390, top: 155, bottom: 201 };
+  assert.equal(calendarMapConnector(calendar, below, 220), 'M80,205 V266 q0,7 7,7 H170');
+  assert.equal(
+    calendarMapConnector(calendar, beside, 215),
+    'M80,205 V224 q0,7 7,7 H333 q7,0 7,-7 V206',
+  );
+});
+
 test('peer links across the fork leave projects and their branches on their original levels', () => {
   const center = { ...project('tsukikage'), peers: ['moonpalette', 'planetphase'] };
   const planet = { ...project('planetphase'), peers: ['lunarmap-tsukikage'] };
@@ -84,6 +96,15 @@ test('vertical peer links use a separate port from each branch of the fork', () 
   assert.equal(connector(map, planet, 320, 'peer'), 'M250,95 V135');
   assert.equal(connector(top, map, 320, 'branch'), 'M160,95 V157 q0,8 8,8 H218');
   assert.equal(connector(top, light, 320, 'branch'), 'M160,95 V157 q0,8 -8,8 H102');
+});
+
+test('the staggered peer link turns before the PlanetPhase button on narrow screens', () => {
+  const planet = { x: 260, bottom: 90, row: 1, actionTop: 120 };
+  const map = { x: 200, top: 190, row: 2 };
+  assert.equal(
+    connector(planet, map, 320, 'peer'),
+    'M260,95 V101 a7,7 0 0 1 -7,7 H207 a7,7 0 0 0 -7,7 V185',
+  );
 });
 
 test('narrow screens keep the drops to wider link groups vertical', () => {

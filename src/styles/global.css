@@ -528,11 +528,6 @@ pre code {
 .reading .prose {
   font: 1.125rem/1.86 var(--font-display);
 }
-.poem-preface {
-  font-size: 0.9em;
-  color: var(--color-muted);
-  text-wrap: balance;
-}
 .reading .prose :is(h2, h3, h4) {
   font-family: var(--font-display);
   font-size: 1.125rem;
@@ -647,15 +642,9 @@ pre code {
   }
 }
 
-/* Keep calendars, photo stories and verse full-width on phones. */
+/* Keep calendars, photo stories, verse and project diagrams full-width on phones. */
 @media (max-width: 600px) {
-  .reading.poem {
-    padding-top: 0.625rem;
-  }
-  .reading.poem .prose {
-    font-size: clamp(0.9rem, 4.2vw, 1.125rem);
-  }
-  body:has(moon-calendar, lunar-viewer, .lunar-album, .reading.poem) {
+  body:has(moon-calendar, lunar-viewer, .lunar-album, .reading.poem, work-flow) {
     --page-pad: clamp(0.7rem, 4vw, 1.25rem);
     --rail-edge: max(var(--page-pad), env(safe-area-inset-right));
     --edge: max(0.65rem, env(safe-area-inset-top));

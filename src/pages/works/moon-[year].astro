@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { t } from '../../i18n';
 import MoonShooting from '../../components/MoonShooting.astro';
 import moon2026 from '../../data/moon-2026.json';
 import moon2027 from '../../data/moon-2027.json';
@@ -26,7 +27,7 @@ export function getStaticPaths() {
 
 const { year } = Astro.params;
 const { forecast, followingMorning } = Astro.props;
-const title = '月象日历';
+const title = t('works.calendar');
 const calendar = { days: forecast.days, rows: forecast.rows.map(forecastLabels), followingMorning };
 ---
 

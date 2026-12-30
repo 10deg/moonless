@@ -136,6 +136,7 @@ export interface Anchor {
   index: number;
   compact?: boolean;
   side?: string;
+  actionTop?: number;
 }
 
 // A single web link can be above, below or beside the project. Always draw
@@ -148,6 +149,23 @@ export function actionConnector(project: Anchor, button: Pick<Anchor, 'top' | 'b
     return `M${project.x},${project.bottom + 4} V${button.top - 4}`;
   }
   return `M${project.right + 5},${project.coverY} H${button.left - 5}`;
+}
+
+// Enter the map from the left, leaving its incoming arrow unobstructed.
+// When the button sits beside LunarMap Lite, route under both labels instead.
+export function calendarMapConnector(
+  calendar: Pick<Anchor, 'x' | 'bottom'>,
+  map: Pick<Anchor, 'left' | 'right' | 'top' | 'bottom'>,
+  projectBottom: number,
+) {
+  const start = `M${calendar.x},${calendar.bottom + 5}`;
+  const y = (map.top + map.bottom) / 2;
+  if (map.top >= projectBottom && y >= calendar.bottom + 16) {
+    return `${start} V${y - 7} q0,7 7,7 H${map.left - 5}`;
+  }
+  const x = (map.left + map.right) / 2;
+  const base = Math.max(calendar.bottom, projectBottom, map.bottom) + 16;
+  return `${start} V${base - 7} q0,7 7,7 H${x - 7} q7,0 7,-7 V${map.bottom + 5}`;
 }
 
 // Turn from vertical to horizontal and back with two quarter circles.
@@ -207,7 +225,12 @@ export function connector(
     ) {
       return `${start} V${end}`;
     }
-    return `${start}${bend(x, to.x, (y + end) / 2, radius)} V${end}`;
+    // Split the peer line off before a web button below the source.
+    const middle = (y + end) / 2;
+    const turn = from.actionTop
+      ? Math.max(y + radius, Math.min(middle, from.actionTop - 12))
+      : middle;
+    return `${start}${bend(x, to.x, turn, radius)} V${end}`;
   }
   const side = x + to.x < width ? 3 : width - 3;
   return `${start}${bend(x, side, y + 12, radius)}${bend(side, to.x, end - 12, radius)} V${end}`;

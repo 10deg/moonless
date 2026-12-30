@@ -19,6 +19,7 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props;
+const isPoem = entry.data.tags.includes('抄诗');
 const { Content, headings, remarkPluginFrontmatter } = await render(entry);
 const contents = headings.filter((heading) => heading.depth === 2);
 const duration = readingTime(remarkPluginFrontmatter.minutesRead);
@@ -61,11 +62,8 @@ const schema = [
   image={withBase(`/og/blog/${entry.id}.png`)}
 >
   <StructuredData slot="head" schema={schema} />
-  <article
-    class:list={['section', 'reading', { poem: entry.data.tags.includes('抄诗') }]}
-    data-pagefind-body
-  >
-    <header class="reading-head">
+  <article class:list={['section', 'reading', { poem: isPoem }]} data-pagefind-body>
+    <header class="reading-head" lang={entry.data.lang}>
       <h1 class="section-title">{entry.data.title}</h1>
       {entry.data.byline && <span class="byline">{entry.data.byline}</span>}
       {!entry.data.byline && entry.data.description && (
@@ -106,3 +104,82 @@ const schema = [
 
   <Comments />
 </BaseLayout>
+
+<style>
+  /* Let the longest verse set the measure. Prose poems get a book-width column. */
+  .reading.poem {
+    width: fit-content;
+    max-width: min(100%, 35rem);
+    margin-block: auto;
+    padding-block: clamp(1rem, 4svh, 3rem) clamp(1.75rem, 6svh, 4rem);
+    text-shadow: 0 1px 5px var(--color-base);
+  }
+  .poem .reading-head {
+    row-gap: 0.5rem;
+    margin-bottom: clamp(1.75rem, 5svh, 3.25rem);
+  }
+  .poem .section-title {
+    font-size: clamp(1.625rem, 4.6vw, 2rem);
+    line-height: 1.2;
+    letter-spacing: 0.015em;
+    text-wrap: balance;
+  }
+  .poem .section-title:lang(zh) {
+    letter-spacing: 0.2em;
+  }
+  .poem .byline:lang(zh) {
+    font-size: 0.9375rem;
+    font-style: normal;
+    letter-spacing: 0.15em;
+  }
+  .poem .prose {
+    font-size: clamp(1.0625rem, 1.95vw, 1.25rem);
+    line-height: 1.75;
+    text-wrap: pretty;
+  }
+  .poem .prose:lang(zh) {
+    font-size: clamp(1rem, 4.5vw, 1.1875rem);
+    letter-spacing: 0.08em;
+    line-height: 2.18;
+    line-break: strict;
+  }
+  .poem .prose :global(.verse) {
+    display: block;
+    padding-inline-start: 1.5em;
+    text-indent: -1.5em;
+  }
+  .poem .prose :global(.verse + br) {
+    display: none;
+  }
+  .poem .prose :global(.poem-preface) {
+    /* Match the verse width without stretching it to the length of the preface. */
+    contain: inline-size;
+    margin-bottom: 1.75em;
+    color: var(--color-muted);
+    font-size: 0.82em;
+    line-height: 1.9;
+    letter-spacing: 0.04em;
+    text-wrap: pretty;
+  }
+  .poem .reading-meta {
+    margin-top: clamp(2.25rem, 6svh, 4rem);
+    padding-top: 0;
+    border: none;
+    gap: 0.9rem;
+  }
+  .poem .reading-meta :global(.dateline) {
+    margin-right: 0;
+  }
+  .poem .reading-meta a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.9rem;
+    font-family: var(--font-display);
+    letter-spacing: 0.1em;
+  }
+  .poem .reading-meta a::before {
+    content: '';
+    width: 1.75rem;
+    border-top: 1px solid var(--color-line-strong);
+  }
+</style>
