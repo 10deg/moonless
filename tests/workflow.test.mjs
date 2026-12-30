@@ -98,12 +98,12 @@ test('vertical peer links use a separate port from each branch of the fork', () 
   assert.equal(connector(top, light, 320, 'branch'), 'M160,95 V157 q0,8 -8,8 H102');
 });
 
-test('the staggered peer link turns before the PlanetPhase button on narrow screens', () => {
-  const planet = { x: 260, bottom: 90, row: 1, actionTop: 120 };
+test('the peer link turns halfway down the PlanetPhase arrow on narrow screens', () => {
+  const planet = { x: 260, bottom: 90, row: 1, actionTop: 138 };
   const map = { x: 200, top: 190, row: 2 };
   assert.equal(
     connector(planet, map, 320, 'peer'),
-    'M260,95 V101 a7,7 0 0 1 -7,7 H207 a7,7 0 0 0 -7,7 V185',
+    'M260,95 V107 a7,7 0 0 1 -7,7 H207 a7,7 0 0 0 -7,7 V185',
   );
 });
 

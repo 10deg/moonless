@@ -225,11 +225,8 @@ export function connector(
     ) {
       return `${start} V${end}`;
     }
-    // Split the peer line off before a web button below the source.
-    const middle = (y + end) / 2;
-    const turn = from.actionTop
-      ? Math.max(y + radius, Math.min(middle, from.actionTop - 12))
-      : middle;
+    // Centre the turn above the nearer destination, clear of the button's arrowhead.
+    const turn = (y + Math.min(end, (from.actionTop ?? Infinity) - 5)) / 2;
     return `${start}${bend(x, to.x, turn, radius)} V${end}`;
   }
   const side = x + to.x < width ? 3 : width - 3;

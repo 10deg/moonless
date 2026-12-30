@@ -360,6 +360,12 @@ const layout = branchLayout(rows);
     }
     /* On phones the link occupies its own space between the rows. */
     @container (width < 34rem) {
+      article[data-link-style='offline'] {
+        gap: clamp(2.75rem, 6svh, 3.25rem);
+      }
+      article :global(.links.single) {
+        width: clamp(5.5rem, var(--pitch) - 1.25rem, 9.5rem);
+      }
       .level.fork {
         margin-top: 0;
       }
