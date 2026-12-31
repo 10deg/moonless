@@ -6,7 +6,7 @@ import satori from 'satori';
 import sharp from 'sharp';
 import { SITE } from '../../../consts';
 
-// Build-time generated Open Graph images for every blog post,
+// Build-time generated Open Graph images for every poem,
 // rendered in the theme's light palette (see global.css tokens). The static
 // `public/og.jpg` remains the site-wide fallback for all other pages.
 
@@ -23,7 +23,7 @@ export const getStaticPaths = (async () => {
     props: {
       title: entry.data.title,
       description: entry.data.description,
-      kind: 'Blog',
+      kind: 'Poems',
     } satisfies OgProps,
   }));
 }) satisfies GetStaticPaths;

@@ -1,4 +1,5 @@
 import catalog from '../data/hipparcos.bin?url&inline';
+import faintUrl from '../data/hipparcos-faint.bin?url';
 import connections from '../data/constellations.bin?url&inline';
 import names from '../data/constellation-names.json';
 import boundaryData from '../data/constellation-boundaries.dat?raw';
@@ -15,6 +16,7 @@ import {
 } from './constellations';
 import {
   type Edge,
+  type SkyCamera,
   frameStars,
   hoverFade,
   labelPosition,
@@ -29,18 +31,27 @@ function decode(url: string) {
   return new DataView(bytes.buffer);
 }
 const starData = decode(catalog);
+let faintData: DataView | undefined;
 const lines = decode(connections);
 const boundaries = readBoundaries(boundaryData, names);
 const outlines = boundaryArcs(boundaries);
 function randomSky() {
   const center = randomDirection();
   return {
+    center,
     view: boundaryView(center),
     galaxy: galacticView(center),
     stars: projectStars(starData, center),
+    faint: undefined as ReturnType<typeof projectStars> | undefined,
   };
 }
 let sky = randomSky();
+
+function pageCamera() {
+  if (document.documentElement.dataset.theme === 'rain') return;
+  return document.querySelector<HTMLElement & { skyCamera?: SkyCamera }>('moonlit-water')
+    ?.skyCamera;
+}
 
 // Generate optical profiles just once. All stars share the same spike orientation,
 // as they would through the same aperture. Sizes below are in CSS pixels.
@@ -188,8 +199,26 @@ export function createSky(
     return fading;
   }
 
-  function makeStars() {
+  let requestedFaint = false;
+  async function loadFaintStars() {
+    requestedFaint = true;
+    try {
+      const response = await fetch(faintUrl, { cache: 'force-cache' });
+      if (!response.ok) return;
+      const data = await response.arrayBuffer();
+      if (data.byteLength !== 99013 * 7) return;
+      faintData = new DataView(data);
+      if (listeners.signal.aborted || !pageCamera()) return;
+      field = makeStars();
+      if (!suspended && !document.hidden) draw(0);
+    } catch {
+      // Offline visitors can still zoom into the built-in bright catalogue.
+    }
+  }
+
+  function makeStars(camera = pageCamera()) {
     clearHighlight();
+    const pointScale = starScale({ magnitude: settings.magnitude, starSize: ranges.starSize.max });
     const { visible, segments, focal } = frameStars(
       sky.stars,
       width,
@@ -198,8 +227,29 @@ export function createSky(
       settings.lines ? lines : undefined,
       // Allow for both size sliders without reprojecting on every input event.
       ranges.spikeLength.max / 100,
-      starScale({ magnitude: settings.magnitude, starSize: ranges.starSize.max }),
+      pointScale,
+      camera,
     );
+    if (camera) {
+      if (faintData) {
+        // Keep faint stars separate so constellation IDs retain their original
+        // catalogue indices. The wide field never extends to a full focal length.
+        sky.faint ??= projectStars(faintData, sky.center, 1);
+        const extra = frameStars(
+          sky.faint,
+          width,
+          height,
+          settings.magnitude,
+          undefined,
+          1,
+          pointScale,
+          camera,
+        );
+        visible.push(...extra.visible);
+      } else if (!requestedFaint) {
+        void loadFaintStars();
+      }
+    }
     const paths = new Map<number, Path2D>();
     for (const { a, b, constellation } of segments) {
       let path = paths.get(constellation);
@@ -214,7 +264,7 @@ export function createSky(
       ...star,
       image: stars[star.tint][star.bright ? 'bright' : 'faint'],
     }));
-    return { points, segments, paths, focal };
+    return { points, segments, paths, focal, camera };
   }
 
   function makeDrop() {
@@ -238,10 +288,12 @@ export function createSky(
 
   // A single static layer survives twinkling, slider changes and Astro navigation.
   let worker: Worker | undefined;
+  let galaxyFocal = 0;
   function resetGalaxy() {
     worker?.terminate();
     worker = undefined;
     galaxy.width = 0;
+    galaxyFocal = 0;
   }
 
   function syncGalaxy() {
@@ -249,6 +301,7 @@ export function createSky(
       resetGalaxy();
       return;
     }
+    if (galaxyFocal && field.focal !== galaxyFocal) resetGalaxy();
     if (worker || galaxy.width || document.hidden) return;
     const frame = milkyWayFrame(sky.galaxy, width, height, field.focal);
     if (!frame) return;
@@ -259,6 +312,7 @@ export function createSky(
       // A blocked worker must not prevent the catalogue stars from drawing.
       return;
     }
+    galaxyFocal = field.focal;
     worker = task;
     task.onerror = () => {
       if (worker === task) resetGalaxy();
@@ -411,6 +465,8 @@ export function createSky(
       resetGalaxy();
       return;
     }
+    // Astro retains the sky while the poetry page itself comes and goes.
+    if (field.camera !== pageCamera()) field = makeStars();
     canvas.toggleAttribute('data-constellations', settings.lines);
     syncGalaxy();
     if (document.hidden) return;
@@ -422,6 +478,14 @@ export function createSky(
       last = performance.now();
       frame = requestAnimationFrame(tick);
     }
+  };
+
+  const reframe = () => {
+    const camera = pageCamera();
+    if (suspended || field.camera === camera) return;
+    field = makeStars(camera);
+    syncGalaxy();
+    if (!document.hidden) draw(0);
   };
 
   const shuffle = () => {
@@ -544,6 +608,7 @@ export function createSky(
   window.addEventListener('resize', onResize, options);
   window.addEventListener('themechange', sync, options);
   window.addEventListener('skyshuffle', shuffle, options);
+  window.addEventListener('skyprojectionchange', reframe, options);
   window.addEventListener('skysettingschange', applySettings, options);
   document.addEventListener('visibilitychange', sync, options);
   motion.addEventListener('change', sync, options);

@@ -109,18 +109,21 @@ const rainControls = ['density', 'speed', 'length'] as const;
 
 <script>
   import { settings, updateSettings } from '../lib/sky-settings';
+  import { narrowGain } from '../lib/stars';
 
   class SkySettings extends HTMLElement {
     private lastTap?: MouseEvent;
 
     connectedCallback() {
       this.render();
+      this.querySelector('#sky-options')?.addEventListener('beforetoggle', this.render);
       this.addEventListener('input', this.onInput);
       this.addEventListener('dblclick', this.onReset);
       this.addEventListener('click', this.onClick);
     }
 
     disconnectedCallback() {
+      this.querySelector('#sky-options')?.removeEventListener('beforetoggle', this.render);
       this.removeEventListener('input', this.onInput);
       this.removeEventListener('dblclick', this.onReset);
       this.removeEventListener('click', this.onClick);
@@ -174,7 +177,10 @@ const rainControls = ['density', 'speed', 'length'] as const;
       this.render();
     };
 
-    render() {
+    render = () => {
+      const gain = document.querySelector('html[data-theme="stars"] moonlit-water')
+        ? narrowGain
+        : 0;
       for (const button of this.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')) {
         button.setAttribute('aria-pressed', String(settings[button.name as keyof typeof settings]));
       }
@@ -184,10 +190,12 @@ const rainControls = ['density', 'speed', 'length'] as const;
         if (input.valueAsNumber !== value) input.valueAsNumber = value;
         const progress = (value - Number(input.min)) / (Number(input.max) - Number(input.min));
         input.style.setProperty('--progress', 100 * progress + '%');
-        const text = value.toFixed(input.name === 'magnitude' ? 1 : 0) + input.dataset.unit;
+        const text =
+          (input.name === 'magnitude' ? (value + gain).toFixed(1) : value.toFixed(0)) +
+          input.dataset.unit;
         input.setAttribute('aria-valuetext', text);
       }
-    }
+    };
   }
   customElements.define('sky-settings', SkySettings);
 </script>

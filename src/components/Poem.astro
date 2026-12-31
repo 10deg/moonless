@@ -1,0 +1,132 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import { Image } from 'astro:assets';
+import { withBase } from '../lib/url';
+import { t } from '../i18n';
+
+interface Props {
+  entry: CollectionEntry<'blog'>;
+  featured?: boolean;
+}
+
+const { entry, featured = false } = Astro.props;
+const permalink = withBase(`/blog/${entry.id}/`);
+const { Content, headings } = await render(entry);
+const contents = headings.filter((heading) => heading.depth === 2);
+---
+
+<article class="section reading poem" data-pagefind-body={featured ? undefined : ''}>
+  <header class="reading-head" lang={entry.data.lang}>
+    <h1 class="section-title">
+      {featured ? <a href={permalink}>{entry.data.title}</a> : entry.data.title}
+    </h1>
+    {entry.data.byline && <span class="byline">{entry.data.byline}</span>}
+    {!entry.data.byline && entry.data.description && (
+      <p class="entry-description">{entry.data.description}</p>
+    )}
+    {entry.data.heroImage && (
+      <Image
+        class="article-image"
+        src={entry.data.heroImage}
+        alt=""
+        widths={[440, 720, 1200]}
+        sizes="(min-width: 760px) 44rem, 100vw"
+      />
+    )}
+  </header>
+
+  {contents.length > 1 && (
+    <details class="article-toc" data-pagefind-ignore>
+      <summary>{t('post.contentsEyebrow')}</summary>
+      <nav aria-label={t('post.tocLabel')}>
+        {contents.map((heading) => (
+          <a href={`${featured ? permalink : ''}#${heading.slug}`}>{heading.text}</a>
+        ))}
+      </nav>
+    </details>
+  )}
+  <div class="prose" lang={entry.data.lang}>
+    <Content />
+  </div>
+  {(entry.data.location || entry.data.tags.length > 0) && (
+    <footer class="entry-meta reading-meta">
+      {entry.data.location && <span>{entry.data.location}</span>}
+      {entry.data.tags.map((tag: string) => (
+        <a href={withBase(`/blog/tags/${tag}/`)}>{tag}</a>
+      ))}
+    </footer>
+  )}
+</article>
+
+<style>
+  /* Let the longest verse set the measure. Prose poems get a book-width column. */
+  .reading.poem {
+    width: fit-content;
+    max-width: min(100%, 35rem);
+    margin-block: auto;
+    padding-block: clamp(1rem, 4svh, 3rem) clamp(1.75rem, 6svh, 4rem);
+    text-shadow: 0 1px 5px var(--color-base);
+  }
+  .poem .reading-head {
+    row-gap: 0.5rem;
+    margin-bottom: clamp(1.75rem, 5svh, 3.25rem);
+  }
+  .poem .section-title {
+    font-size: clamp(1.625rem, 4.6vw, 2rem);
+    line-height: 1.2;
+    letter-spacing: 0.015em;
+    text-wrap: balance;
+  }
+  .poem .section-title:lang(zh) {
+    letter-spacing: 0.2em;
+  }
+  .poem .byline:lang(zh) {
+    font-size: 0.9375rem;
+    font-style: normal;
+    letter-spacing: 0.15em;
+  }
+  .poem .prose {
+    font-size: clamp(1.0625rem, 1.95vw, 1.25rem);
+    line-height: 1.75;
+    text-wrap: pretty;
+  }
+  .poem .prose:lang(zh) {
+    font-size: clamp(1rem, 4.5vw, 1.1875rem);
+    letter-spacing: 0.08em;
+    line-height: 2.18;
+    line-break: strict;
+  }
+  .poem .prose :global(.verse) {
+    display: block;
+    padding-inline-start: 1.5em;
+    text-indent: -1.5em;
+  }
+  .poem .prose :global(.verse + br) {
+    display: none;
+  }
+  .poem .prose :global(.dedication) {
+    font-size: 0.9em;
+    font-style: italic;
+    color: var(--color-muted);
+  }
+  .poem .prose :global(.poem-preface) {
+    /* Match the verse width without stretching it to the length of the preface. */
+    contain: inline-size;
+    margin-bottom: 1.75em;
+    color: var(--color-muted);
+    font-size: 0.82em;
+    line-height: 1.9;
+    letter-spacing: 0.04em;
+    text-wrap: pretty;
+  }
+  .poem .reading-meta {
+    margin-top: clamp(2.25rem, 6svh, 4rem);
+    padding-top: 0;
+    border: none;
+    gap: 0.5rem 1.25rem;
+  }
+  .poem .reading-meta a {
+    font-family: var(--font-display);
+    letter-spacing: 0.035em;
+  }
+</style>

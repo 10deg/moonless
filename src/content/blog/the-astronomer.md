@@ -1,8 +1,6 @@
 ---
 title: The Astronomer
-publishDate: 2026-12-30
-order: 1
-tags: [抄诗]
+order: 12
 byline: Rabindranath Tagore
 lang: en
 description: Rabindranath Tagore, The Crescent Moon.

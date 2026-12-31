@@ -18,7 +18,7 @@ export const en = {
   'nav.home': 'Home',
   'nav.about': 'About',
   'nav.works': 'Works',
-  'nav.blog': 'Blog',
+  'nav.blog': 'Poems',
   'nav.photos': 'Photos',
   'nav.pieces': 'Pieces',
   'nav.search': 'Search',
@@ -42,37 +42,44 @@ export const en = {
   'sky.speed': 'Fall speed',
   'sky.length': 'Streak length',
   'sky.shuffle': 'Random sky',
+  'moon.settings': 'Moon settings',
+  'moon.phase': 'Moon phase',
+  'moon.toNorth': 'Southern hemisphere · Switch to northern hemisphere',
+  'moon.toSouth': 'Northern hemisphere · Switch to southern hemisphere',
+  'moon.waxing-crescent': 'Waxing crescent',
+  'moon.first-quarter': 'First quarter',
+  'moon.waxing-gibbous': 'Waxing gibbous',
+  'moon.full': 'Full moon',
+  'moon.waning-gibbous': 'Waning gibbous',
+  'moon.last-quarter': 'Last quarter',
+  'moon.waning-crescent': 'Waning crescent',
   'social.label': 'Social links',
 
   // Pagination
   'pagination.label': 'Pagination',
-  'pagination.newer': 'Newer',
-  'pagination.older': 'Older',
-  'pagination.status': 'Page {current} of {total}',
 
-  // Blog index
-  'blog.title': 'Blog',
-  'blog.titlePaged': 'Blog · Page {page}',
-  'blog.empty': 'No posts yet.',
-  'blog.tagsNavLabel': 'Blog tags',
+  // Poetry index
+  'blog.title': 'Poems',
+  'blog.empty': 'No poems yet.',
+  'blog.tagsNavLabel': 'Poem tags',
+  'blog.moreTags': 'More tags',
 
   // Tag archive — every string here is generated from the tag, so it stays
   // in the dictionary even though it reads like page copy.
-  'tag.title': 'Posts tagged “{tag}”',
-  'tag.titlePaged': 'Posts tagged “{tag}” · Page {page}',
-  'tag.description': 'Blog posts tagged {tag} on {site}.',
-  'tag.allPosts': 'All posts',
+  'tag.title': 'Poems tagged “{tag}”',
+  'tag.description': 'Poems tagged {tag} on {site}.',
+  'tag.allPosts': 'All poems',
 
-  // Blog post
+  // Poem
   'post.readingTime': '{minutes} min read',
   'post.tocLabel': 'Table of contents',
   'post.contentsEyebrow': 'Contents',
-  'post.adjacentLabel': 'Adjacent posts',
+  'post.adjacentLabel': 'Adjacent poems',
   'post.previous': 'Previous',
   'post.next': 'Next',
   'post.relatedEyebrow': 'Related',
   'post.breadcrumbHome': 'Home',
-  'post.breadcrumbBlog': 'Blog',
+  'post.breadcrumbBlog': 'Poems',
 
   // Comments (rendered only when GISCUS.enabled)
   'comments.eyebrow': 'Comments',

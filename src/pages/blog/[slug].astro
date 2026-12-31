@@ -1,14 +1,15 @@
 ---
-import { render } from 'astro:content';
-import { Image } from 'astro:assets';
+import Poem from '../../components/Poem.astro';
+import AllPoemsLink from '../../components/AllPoemsLink.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import BlogMoon from '../../components/BlogMoon.astro';
+import MoonSettings from '../../components/MoonSettings.astro';
 import StructuredData from '../../components/StructuredData.astro';
-import Dateline from '../../components/Dateline.astro';
 import Comments from '../../components/Comments.astro';
 import { getPublishedPosts } from '../../lib/blog';
 import { withBase } from '../../lib/url';
 import { SITE } from '../../consts';
-import { readingTime, t } from '../../i18n';
+import { t } from '../../i18n';
 
 export async function getStaticPaths() {
   const entries = await getPublishedPosts();
@@ -19,10 +20,7 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props;
-const isPoem = entry.data.tags.includes('抄诗');
-const { Content, headings, remarkPluginFrontmatter } = await render(entry);
-const contents = headings.filter((heading) => heading.depth === 2);
-const duration = readingTime(remarkPluginFrontmatter.minutesRead);
+const author = entry.data.byline || SITE.author;
 
 // JSON-LD needs absolute URLs — resolve against `site` (astro.config.mjs).
 const site = Astro.site ?? new URL(Astro.url.origin);
@@ -30,13 +28,14 @@ const absolute = (path: string) => new URL(withBase(path), site).href;
 const schema = [
   {
     '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
+    '@type': 'CreativeWork',
+    genre: 'Poetry',
     headline: entry.data.title,
     description: entry.data.description,
-    datePublished: entry.data.publishDate.toISOString(),
+    keywords: entry.data.tags,
     url: absolute(`/blog/${entry.id}/`),
     image: absolute(`/og/blog/${entry.id}.png`),
-    ...(SITE.author ? { author: { '@type': 'Person', name: SITE.author } } : {}),
+    ...(author ? { author: { '@type': 'Person', name: author } } : {}),
   },
   {
     '@context': 'https://schema.org',
@@ -62,124 +61,10 @@ const schema = [
   image={withBase(`/og/blog/${entry.id}.png`)}
 >
   <StructuredData slot="head" schema={schema} />
-  <article class:list={['section', 'reading', { poem: isPoem }]} data-pagefind-body>
-    <header class="reading-head" lang={entry.data.lang}>
-      <h1 class="section-title">{entry.data.title}</h1>
-      {entry.data.byline && <span class="byline">{entry.data.byline}</span>}
-      {!entry.data.byline && entry.data.description && (
-        <p class="entry-description">{entry.data.description}</p>
-      )}
-      {entry.data.heroImage && (
-        <Image
-          class="article-image"
-          src={entry.data.heroImage}
-          alt=""
-          widths={[440, 720, 1200]}
-          sizes="(min-width: 760px) 44rem, 100vw"
-        />
-      )}
-    </header>
-
-    {contents.length > 1 && (
-      <details class="article-toc" data-pagefind-ignore>
-        <summary>{t('post.contentsEyebrow')}</summary>
-        <nav aria-label={t('post.tocLabel')}>
-          {contents.map((heading) => (
-            <a href={`#${heading.slug}`}>{heading.text}</a>
-          ))}
-        </nav>
-      </details>
-    )}
-    <div class="prose" lang={entry.data.lang}>
-      <Content />
-    </div>
-    <footer class="entry-meta reading-meta">
-      <Dateline date={entry.data.publishDate} location={entry.data.location} />
-      {!entry.data.byline && duration && <span>{duration}</span>}
-      {entry.data.tags.map((tag: string) => (
-        <a href={withBase(`/blog/tags/${tag}/`)}>{tag}</a>
-      ))}
-    </footer>
-  </article>
+  <MoonSettings slot="rail-tools" />
+  <AllPoemsLink slot="dateline" />
+  <Poem entry={entry} />
 
   <Comments />
+  <BlogMoon />
 </BaseLayout>
-
-<style>
-  /* Let the longest verse set the measure. Prose poems get a book-width column. */
-  .reading.poem {
-    width: fit-content;
-    max-width: min(100%, 35rem);
-    margin-block: auto;
-    padding-block: clamp(1rem, 4svh, 3rem) clamp(1.75rem, 6svh, 4rem);
-    text-shadow: 0 1px 5px var(--color-base);
-  }
-  .poem .reading-head {
-    row-gap: 0.5rem;
-    margin-bottom: clamp(1.75rem, 5svh, 3.25rem);
-  }
-  .poem .section-title {
-    font-size: clamp(1.625rem, 4.6vw, 2rem);
-    line-height: 1.2;
-    letter-spacing: 0.015em;
-    text-wrap: balance;
-  }
-  .poem .section-title:lang(zh) {
-    letter-spacing: 0.2em;
-  }
-  .poem .byline:lang(zh) {
-    font-size: 0.9375rem;
-    font-style: normal;
-    letter-spacing: 0.15em;
-  }
-  .poem .prose {
-    font-size: clamp(1.0625rem, 1.95vw, 1.25rem);
-    line-height: 1.75;
-    text-wrap: pretty;
-  }
-  .poem .prose:lang(zh) {
-    font-size: clamp(1rem, 4.5vw, 1.1875rem);
-    letter-spacing: 0.08em;
-    line-height: 2.18;
-    line-break: strict;
-  }
-  .poem .prose :global(.verse) {
-    display: block;
-    padding-inline-start: 1.5em;
-    text-indent: -1.5em;
-  }
-  .poem .prose :global(.verse + br) {
-    display: none;
-  }
-  .poem .prose :global(.poem-preface) {
-    /* Match the verse width without stretching it to the length of the preface. */
-    contain: inline-size;
-    margin-bottom: 1.75em;
-    color: var(--color-muted);
-    font-size: 0.82em;
-    line-height: 1.9;
-    letter-spacing: 0.04em;
-    text-wrap: pretty;
-  }
-  .poem .reading-meta {
-    margin-top: clamp(2.25rem, 6svh, 4rem);
-    padding-top: 0;
-    border: none;
-    gap: 0.9rem;
-  }
-  .poem .reading-meta :global(.dateline) {
-    margin-right: 0;
-  }
-  .poem .reading-meta a {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.9rem;
-    font-family: var(--font-display);
-    letter-spacing: 0.1em;
-  }
-  .poem .reading-meta a::before {
-    content: '';
-    width: 1.75rem;
-    border-top: 1px solid var(--color-line-strong);
-  }
-</style>

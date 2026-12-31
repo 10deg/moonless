@@ -1,8 +1,6 @@
 ---
 title: Clair de Lune
-publishDate: 2026-12-30
-order: 2
-tags: [抄诗]
+order: 13
 byline: Guillaume Apollinaire
 lang: fr
 description: Guillaume Apollinaire, Alcools.

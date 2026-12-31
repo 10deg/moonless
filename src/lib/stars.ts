@@ -1,5 +1,16 @@
 const radians = Math.PI / 180;
 type Direction = { ra: number; dec: number };
+export type SkyCamera = { focal: number };
+// The narrow field can resolve Hipparcos stars down to V=10 at full density.
+export const narrowGain = 3.5;
+
+function appearance(magnitude: number, bright: boolean) {
+  const flux = 10 ** (0.4 * (6 - magnitude));
+  return {
+    size: bright ? 35 * 10 ** (0.06 * (3 - magnitude)) : 6.5 * flux ** 0.25,
+    brightness: flux < 1 ? 0.23 * flux ** 0.65 : 0.23 + 0.74 * (1 - flux ** -0.35),
+  };
+}
 
 // Sample equal areas of the sphere, including the poles.
 export function randomDirection() {
@@ -8,7 +19,7 @@ export function randomDirection() {
 
 // Project once onto a plane tangent to the chosen direction, north up and east
 // left as seen from inside the celestial sphere. Coordinates are in focal lengths.
-export function projectStars(data: DataView, center: Direction) {
+export function projectStars(data: DataView, center: Direction, extent = Infinity) {
   const sinCenter = Math.sin(center.dec);
   const cosCenter = Math.cos(center.dec);
   const stars = [];
@@ -25,10 +36,9 @@ export function projectStars(data: DataView, center: Direction) {
 
     const x = (-cosDec * Math.sin(delta)) / forward;
     const y = (along * sinCenter - sinDec * cosCenter) / forward;
+    if (Math.max(Math.abs(x), Math.abs(y)) > extent) continue;
     const magnitude = data.getInt16(offset + 4, true) / 100;
     const tint = data.getUint8(offset + 6);
-    // Compress flux relative to a sixth-magnitude star for the display.
-    const flux = 10 ** (0.4 * (6 - magnitude));
     const bright = magnitude <= 3;
     stars.push({
       index: offset / 7,
@@ -37,9 +47,7 @@ export function projectStars(data: DataView, center: Direction) {
       magnitude,
       tint,
       bright,
-      size: bright ? 35 * 10 ** (0.06 * (3 - magnitude)) : 6.5 * flux ** 0.25,
-      // Keep the original curve through V=6 and fade the new faint tail gently.
-      brightness: flux < 1 ? 0.23 * flux ** 0.65 : 0.23 + 0.74 * (1 - flux ** -0.35),
+      ...appearance(magnitude, bright),
       phase: Math.random() * Math.PI * 2,
       frequency: 0.7 + Math.random() * 1.7,
     });
@@ -132,6 +140,13 @@ export function labelPosition(
 
 // A 68° horizontal field at 1440px. Keep the same angular scale on smaller
 // screens and limit the long edge to 80° to avoid stretching wide-screen corners.
+export function skyFocalLength(width: number, height: number) {
+  return Math.max(
+    720 / Math.tan(34 * radians),
+    Math.max(width, height) / (2 * Math.tan(40 * radians)),
+  );
+}
+
 export function frameStars(
   stars: ReturnType<typeof projectStars>,
   width: number,
@@ -140,22 +155,26 @@ export function frameStars(
   connections?: DataView,
   spikeScale = 1,
   pointScale = 1,
+  camera?: SkyCamera,
 ) {
-  const focal = Math.max(
-    720 / Math.tan(34 * radians),
-    Math.max(width, height) / (2 * Math.tan(40 * radians)),
-  );
+  const focal = camera?.focal ?? skyFocalLength(width, height);
+  const gain = camera ? narrowGain : 0;
   const visible = [];
   const vertices = new Map<number, Point>();
   for (const star of stars) {
-    if (star.magnitude > limit) continue;
+    if (star.magnitude > limit + gain) continue;
     const x = star.x * focal + width / 2;
     const y = star.y * focal + height / 2;
     // Keep offscreen endpoints so lines continue to the edge of the canvas.
     if (connections) vertices.set(star.index, { x, y });
-    const edge = (star.size / 2) * (star.bright ? Math.max(pointScale, spikeScale) : pointScale);
+    // Discard distant points before applying the exposure change. Star images
+    // stay point-like while their angular separation follows the new camera.
+    if (x < -128 || x > width + 128 || y < -128 || y > height + 128) continue;
+    const { size, brightness } = gain ? appearance(star.magnitude - gain, star.bright) : star;
+    const edge = (size / 2) * (star.bright ? Math.max(pointScale, spikeScale) : pointScale);
     if (x < -edge || x > width + edge || y < -edge || y > height + edge) continue;
-    visible.push({ ...star, x, y });
+    const fade = star.magnitude <= limit ? 1 : Math.min(1, (limit + gain - star.magnitude) / 0.4);
+    visible.push({ ...star, x, y, size, brightness: brightness * fade });
   }
   const segments: Segment[] = [];
   if (connections) {

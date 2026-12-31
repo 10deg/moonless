@@ -4,9 +4,10 @@ Access via VizieR, CDS, Strasbourg, France, through the Harvard CfA mirror.
 https://vizier.cfa.harvard.edu/ftp/cats/I/239/
 https://hipparcos-tools.cosmos.esa.int/pstex/sect2_01.pdf
 
-Moonless uses the 8,874 entries with Johnson V <= 6.50. Positions (ICRS,
-epoch J1991.25) are quantized for screen display. B-V selects one of three
-tints. Stellar brightness is compressed for display.
+The wide field uses the 8,874 entries with Johnson V <= 6.50. The narrow
+field on Poems can also load 99,013 entries with positions and 6.50 < V <= 10.
+Positions (ICRS, epoch J1991.25) are quantized for screen display. B-V selects
+one of three tints. Stellar brightness is compressed for display.
 
 Milky Way background derived from Deep Star Maps 2020, Ernie Wright,
 NASA/Goddard Space Flight Center Scientific Visualization Studio.

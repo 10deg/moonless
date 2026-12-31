@@ -1,0 +1,77 @@
+Moonlit water
+
+Waterline and 1,401 individual strokes adapted from the vector illustration
+on the cover of 诗中的月亮, recoloured to match the ivory moon and blue-grey
+sky. No book text is embedded in the scene.
+
+Moon geometry and reference renderings from Tsukikage 1.8.3 by 10deg
+https://github.com/10deg/Tsukikage
+The observer, instant and clockwise roll from lunar north to local
+zenith-up are recorded in moonlitView for the original disc and phases.json
+for the Poems illustrations (Shanghai and Buenos Aires, 1923).
+Tsukikage computes the lighting for the original SVG illustrations.
+The animation interpolates the viewing and solar directions and
+shades a compact terrain map with a simplified lunar-Lambert model.
+The narrow field uses the Moon's angular diameter at mean distance
+and the illustrated lunar radius for all phases and both hemispheres.
+Placement, exposure, sky and water are art directed.
+The crater centres use IAU feature positions. Their rims are drawn at
+an exaggerated scale.
+
+Lunar terrain: NASA LRO / LOLA, USGS LDEM 128.
+Surface colour: NASA/GSFC/Arizona State University, LROC WAC mosaic,
+CGI Moon Kit, NASA Scientific Visualization Studio.
+https://svs.gsfc.nasa.gov/4720/
+https://data.lroc.im-ldi.com/lroc/view_rdr/WAC_HAPKE
+
+Twilight and transmission tables from Tsukikage's integration of Cerulea.
+https://github.com/LoveDaisy/Cerulea/tree/867a433adc24285b29eea9a76bfc02702ff97421
+The gradients sample solar elevations -6 to -18 degrees, AOD 0.05,
+300 DU ozone. The haze above the horizon is a procedural colour wash.
+The disc uses transmission at its computed elevation.
+
+Tsukikage
+MIT License
+
+Copyright (c) 2026 10deg
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Cerulea
+MIT License
+
+Copyright (c) 2026 Jiajie Zhang
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

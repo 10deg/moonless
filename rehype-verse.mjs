@@ -1,8 +1,9 @@
 // Keep Markdown's hard breaks, but give each verse its own hanging indent
 // when a narrow screen forces the line to wrap. Leave prose paragraphs alone.
 export function rehypeVerse() {
-  return (tree, { data }) => {
-    if (!data.astro?.frontmatter.tags?.includes('抄诗')) return;
+  return (tree, file) => {
+    // The collection itself identifies verse, even for an untagged poem.
+    if (!/(^|[\\/])src[\\/]content[\\/]blog[\\/]/.test(file.path)) return;
     for (const stanza of tree.children) {
       if (stanza.tagName !== 'p' || !stanza.children.some((node) => node.tagName === 'br'))
         continue;

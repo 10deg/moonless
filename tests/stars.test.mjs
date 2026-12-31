@@ -48,6 +48,43 @@ test('random centers are uniform in right ascension and the sine of declination'
   assert.ok(Math.abs(dec + Math.PI / 6) < 1e-12);
 });
 
+test('narrow fields resolve a disjoint faint catalogue only at increased exposure', () => {
+  const file = readFileSync(new URL('../src/data/hipparcos-faint.bin', import.meta.url));
+  const faint = new DataView(file.buffer, file.byteOffset, file.byteLength);
+  assert.equal(faint.byteLength, 99013 * 7);
+  for (let i = 0; i < faint.byteLength; i += 7) {
+    const v = faint.getInt16(i + 4, true);
+    assert.ok(v > 650 && v <= 1000);
+  }
+  const points = projectStars(faint, { ra: 85 * rad, dec: -3 * rad }, 1);
+  const lens = { focal: 11000 };
+  assert.equal(frameStars(points, 843, 881, 6.5).visible.length, 0);
+  const zoomed = frameStars(points, 843, 881, 6.5, undefined, 1, 1, lens);
+  assert.ok(zoomed.visible.length > 5);
+  assert.equal(frameStars(points, 843, 881, 3, undefined, 1, 1, lens).visible.length, 0);
+});
+
+test('the poetry page retains the sky centre, stars and line endpoints', () => {
+  const points = projectStars(catalog, { ra: 84 * rad, dec: -1.2 * rad });
+  const frame = (camera) => frameStars(points, 1440, 900, 6.5, connections, 1, 1, camera);
+  const wide = frame();
+  const narrow = frame({ focal: 11000 });
+  assert.ok(wide.focal < narrow.focal);
+  assert.ok(narrow.visible.length > 0 && narrow.segments.length > 0);
+  for (const point of narrow.visible) {
+    const original = wide.visible.find((s) => s.index === point.index);
+    assert.equal(point.phase, original.phase);
+    assert.ok(Math.abs((point.x - 720) / narrow.focal - (original.x - 720) / wide.focal) < 1e-10);
+    assert.ok(Math.abs((point.y - 450) / narrow.focal - (original.y - 450) / wide.focal) < 1e-10);
+  }
+  assert.ok(
+    narrow.segments.some(({ a, b }) =>
+      narrow.visible.some((s) => (s.x === a.x && s.y === a.y) || (s.x === b.x && s.y === b.y)),
+    ),
+  );
+  assert.deepEqual(frame(), wide);
+});
+
 test('Orion has east on the left, north up and stars with distinct magnitudes and tints', () => {
   const sky = projectStars(catalog, { ra: 85 * rad, dec: -3 * rad });
   const { visible: field } = frameStars(sky, 1440, 900, 6.5);

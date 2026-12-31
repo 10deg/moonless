@@ -14,10 +14,10 @@ export const SITE = {
   /** Default meta description for pages that don't set their own. */
   description: '无月夜 · Moonless Nights',
   /** Description of the RSS feed at /rss.xml. */
-  rssDescription: '无月夜 · Moonless Nights 的项目与笔记。',
+  rssDescription: '无月夜 · Moonless Nights · 抄诗',
   /** Default social share image, relative to the site root (see public/). */
   ogImage: '/og.jpg',
-  /** Post author, emitted in JSON-LD BlogPosting structured data.
+  /** Fallback author for a poem's structured data.
    *  Leave empty ('') to omit the author field. */
   author: '10deg',
 } as const;

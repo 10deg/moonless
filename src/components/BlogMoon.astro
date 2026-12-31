@@ -1,0 +1,154 @@
+---
+import { withBase } from '../lib/url';
+import { defaultPhase } from '../lib/blog-moon';
+---
+
+<div class="blog-shore" aria-hidden="true" transition:persist="blog-shore">
+  <moonlit-water moon-view={`south/${defaultPhase}`}></moonlit-water>
+</div>
+<script>
+  import { readMoonView } from '../lib/blog-moon';
+
+  // Restore the same view on direct visits and when returning to the poetry section.
+  function restoreMoon() {
+    const water = document.querySelector('moonlit-water');
+    if (!water) return;
+    const { hemisphere, phase } = readMoonView();
+    water.setAttribute('moon-view', hemisphere + '/' + phase);
+  }
+  restoreMoon();
+  document.addEventListener('astro:after-swap', restoreMoon);
+</script>
+<script is:inline src={withBase('/moonlit-water.js')} defer></script>
+
+<style>
+  /* Hiding the entire scene also suspends its animation via IntersectionObserver. */
+  :global(html[data-theme='rain']) .blog-shore {
+    display: none;
+  }
+  :global(html[data-theme='stars'] body:has(.blog-shore) #sky-label) {
+    z-index: -1;
+  }
+  :global(html[data-theme='stars'] body:has(.blog-shore)) {
+    --shore-height: min(76svh, 84vw);
+  }
+  .blog-shore {
+    --moon-x: 0.715;
+    --moon-size: 0.15;
+    --light-x: calc(var(--moon-x) * 100%);
+    position: fixed;
+    inset: auto 0 0;
+    height: var(--shore-height);
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  /* Carry the colour of the mist above the canvas and into the existing star field. */
+  .blog-shore::before {
+    content: '';
+    position: absolute;
+    z-index: -2;
+    inset: -50% 0 0;
+    background: radial-gradient(
+      ellipse 56% 60% at var(--light-x) 60%,
+      rgb(65 105 154 / 46%),
+      transparent
+    );
+  }
+  moonlit-water {
+    /* Only the bottom of the water needs the solid page colour. */
+    --moon-edge: linear-gradient(transparent 65%, var(--color-base) 82%);
+  }
+  moonlit-water,
+  .blog-shore::after {
+    /* Clear the stars near the disc first, then gradually across the horizon. */
+    mask-image:
+      radial-gradient(
+        ellipse 39% 41% at var(--light-x) 41%,
+        black 42%,
+        #0009 60%,
+        #0002 84%,
+        transparent
+      ),
+      linear-gradient(transparent 2%, #0002 24%, #0008 40%, #000e 56%, black 68%);
+  }
+  /* Wide, off-centre shadows leave the horizon open on both sides of the disc. */
+  .blog-shore::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    --rail-shade: radial-gradient(
+      ellipse 36% 94% at 108% 72%,
+      rgb(5 7 15 / 83%) 9%,
+      rgb(5 7 15 / 65%) 34%,
+      rgb(5 7 15 / 30%) 58%,
+      rgb(5 7 15 / 6%) 81%,
+      transparent
+    );
+    background:
+      radial-gradient(
+        ellipse 78% 124% at -9% 76%,
+        rgb(5 7 15 / 94%) 13%,
+        rgb(5 7 15 / 84%) 44%,
+        rgb(5 7 15 / 56%) 64%,
+        rgb(5 7 15 / 19%) 81%,
+        rgb(5 7 15 / 4%) 92%,
+        transparent
+      ),
+      var(--rail-shade);
+  }
+
+  /* Centre each poem within the same clear space as the archive. */
+  @media (min-width: 701px) {
+    :global(html[data-theme='stars'] main:has(.blog-shore)) {
+      width: calc(56vw - var(--page-pad));
+    }
+  }
+
+  /* Leave a lane for the two-column menu and the right-lit crescent's
+     reflection. Keep the scene stationary when the menu opens or closes. */
+  @media (max-width: 989px) {
+    .blog-shore {
+      --moon-x: 0.665;
+    }
+  }
+  @media (max-width: 799px) {
+    .blog-shore {
+      --moon-x: 0.635;
+    }
+  }
+  /* On narrow screens the shore follows the last title or stanza. */
+  @media (max-width: 700px) {
+    :global(html[data-theme='stars'] body:has(.blog-shore)) {
+      position: relative;
+      --shore-height: clamp(19rem, 46svh, 29rem);
+    }
+    :global(html[data-theme='stars'] main:has(.blog-shore)) {
+      padding-bottom: calc(var(--shore-height) * 0.8 - var(--footer-height) - var(--edge));
+    }
+    .blog-shore {
+      --moon-x: 0.54;
+      --moon-size: 0.165;
+      position: absolute;
+      inset-inline: calc(-1 * var(--page-pad)) calc(-1 * var(--rail-edge));
+    }
+    .blog-shore::after {
+      background: var(--rail-shade);
+    }
+  }
+  @media (max-width: 569px) {
+    .blog-shore {
+      --moon-x: 0.42;
+    }
+  }
+  @media (max-width: 449px) {
+    .blog-shore {
+      --moon-x: 0.34;
+    }
+  }
+  @media (max-width: 369px) {
+    .blog-shore {
+      --moon-x: 0.265;
+    }
+  }
+</style>

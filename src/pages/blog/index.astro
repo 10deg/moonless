@@ -1,0 +1,68 @@
+---
+import { getPublishedPosts } from '../../lib/blog';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AllPoemsLink from '../../components/AllPoemsLink.astro';
+import BlogMoon from '../../components/BlogMoon.astro';
+import MoonSettings from '../../components/MoonSettings.astro';
+import Poem from '../../components/Poem.astro';
+import { t } from '../../i18n';
+
+const posts = await getPublishedPosts();
+---
+
+<BaseLayout title={t('blog.title')}>
+  <MoonSettings slot="rail-tools" />
+  <AllPoemsLink slot="dateline" />
+  {posts.length ? (
+    <div id="poem-choice" data-pagefind-ignore>
+      {posts.map((entry) => (
+        <template data-poem={entry.id}>
+          <Poem entry={entry} featured />
+        </template>
+      ))}
+      <noscript>
+        <Poem entry={posts[0]} featured />
+      </noscript>
+    </div>
+  ) : (
+    <p class="archive-empty">{t('blog.empty')}</p>
+  )}
+  <script>
+    import { choosePoem } from '../../lib/poem-selection';
+
+    let previous: string | undefined = history.state?.poem;
+
+    function showPoem(page: Document, returning: boolean) {
+      const host = page.getElementById('poem-choice');
+      if (!host) return;
+      const poems = new Map(
+        Array.from(host.querySelectorAll('template'), (item) => [item.dataset.poem!, item.content]),
+      );
+      const id = choosePoem(
+        [...poems.keys()],
+        previous,
+        returning ? history.state?.poem : undefined,
+      );
+      if (!id) return;
+      host.replaceWith(poems.get(id)!);
+
+      // The router creates a new history entry after swapping the document.
+      const remember = () => {
+        previous = id;
+        history.replaceState({ ...history.state, poem: id }, '');
+      };
+      if (page === document) remember();
+      else document.addEventListener('astro:after-swap', remember, { once: true });
+    }
+
+    const [navigation] = performance.getEntriesByType(
+      'navigation',
+    ) as PerformanceNavigationTiming[];
+    showPoem(document, navigation?.type === 'back_forward');
+    // Choose before Astro restores the scroll position of a long poem.
+    document.addEventListener('astro:before-swap', (event) => {
+      showPoem(event.newDocument, event.navigationType === 'traverse');
+    });
+  </script>
+  <BlogMoon />
+</BaseLayout>
