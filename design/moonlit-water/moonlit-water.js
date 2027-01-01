@@ -429,10 +429,11 @@
       pen = Math.min(1.85, Math.max(1.04, Math.sqrt((w * h) / (820 * 202))));
       strokes = [];
       const scale = w / 820;
+      // Only count the source marks so the moon's glints keep their phase.
+      let index = 0;
       function layout(lines, reflection) {
         for (const [mid, depth, len, width, rise, colour] of lines) {
-          const index = strokes.length;
-          strokes.push({
+          const stroke = {
             reflection,
             x: reflection ? mid - 630 : mid * scale,
             y: (depth * h) / 202,
@@ -445,7 +446,19 @@
             phase: index * 2.39996,
             rate: 1.15 + ((index * 17) % 41) / 25,
             drift: (0.9 + depth * 0.007) * pen,
-          });
+          };
+          strokes.push(stroke);
+          index++;
+
+          // The cover leaves the lower left blank. On narrow screens the sea
+          // spans the page below the poem. Stagger marks from the other side
+          // by depth, under the reflection, without mirroring their motion.
+          if (!reflection && w <= 700 && depth >= 80) {
+            const left = mid - 410 - depth / 2;
+            if (left >= 0 && left < Math.min(300, depth * 3)) {
+              strokes.push({ ...stroke, x: left * scale, phase: -stroke.phase });
+            }
+          }
         }
       }
       layout(moonlitStrokes.water, false);

@@ -93,8 +93,7 @@ import { defaultPhase } from '../lib/blog-moon';
     }
   }
 
-  /* Leave a lane for the two-column menu and the right-lit crescent's
-     reflection. Keep the scene stationary when the menu opens or closes. */
+  /* Leave room for the side rail and its two-column menu. */
   @media (max-width: 989px) {
     .blog-shore {
       --moon-x: 0.665;
@@ -124,19 +123,36 @@ import { defaultPhase } from '../lib/blog-moon';
       background: var(--rail-shade);
     }
   }
-  @media (max-width: 569px) {
+  @media (max-width: 569px) and (orientation: landscape) {
     .blog-shore {
       --moon-x: 0.42;
     }
   }
-  @media (max-width: 449px) {
+  @media (max-width: 449px) and (orientation: landscape) {
     .blog-shore {
       --moon-x: 0.34;
     }
   }
-  @media (max-width: 369px) {
+  @media (max-width: 369px) and (orientation: landscape) {
     .blog-shore {
       --moon-x: 0.265;
+    }
+  }
+  /* In portrait the menu opens above its trigger. Keep the Moon on the
+     right, with room for the panel even on the smallest phones. */
+  @media (max-width: 700px) and (orientation: portrait) {
+    .blog-shore {
+      --moon-x: 0.715;
+    }
+    @media (max-width: 559px) {
+      .blog-shore {
+        --moon-x: 0.665;
+      }
+    }
+    @media (max-width: 369px) {
+      .blog-shore {
+        --moon-x: 0.625;
+      }
     }
   }
 </style>

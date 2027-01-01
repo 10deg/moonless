@@ -119,7 +119,9 @@ test('the low sky follows the solar bearing on phones and desktops', async () =>
     .raw()
     .toBuffer({ resolveWithObject: true });
   for (const [width, height, x, radius] of [
-    [390, 280, 133, 32],
+    [320, 219, 200, 25],
+    [390, 280, 259, 32],
+    [480, 290, 319, 33],
     [1440, 490, 1030, 51],
   ]) {
     const scene = { width, height, x, focal: matchingFocal(radius) };
