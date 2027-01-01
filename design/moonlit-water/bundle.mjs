@@ -13,6 +13,7 @@ export async function bundleMoonlitWater(directory, { relief = true, phases = fa
     modules.unshift(
       'const moonlitPhases = ' + JSON.stringify(views) + ';',
       'const moonlitTerrain = ' + JSON.stringify(surface) + ';',
+      await read('contours.js'),
       await read('terminator.js'),
     );
   }

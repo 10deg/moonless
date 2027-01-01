@@ -184,8 +184,8 @@
           background:radial-gradient(circle closest-side, #fff7e946, #fff3dc22 19%,
             #ece7df11 38%, #cdcfe907 65%, #cad3ed00);
         }
-        .disc {
-          opacity:.94;
+        .disc { opacity:.94; }
+        .disc > img {
           mask-image: radial-gradient(circle closest-side, black 96%, #000e 99%, #0009 100%, transparent 102%);
         }
         .disc > * {position:absolute; inset:0; width:100%; height:100%;}
@@ -294,7 +294,11 @@
     placeMoon() {
       const { lightX, lightY, strength } = this.lighting;
       const vertical = this.pose?.verticalScale ?? 1;
-      this.glow.style.transform = `translate(${lightX * this.radius}px, ${lightY * this.radius * vertical}px)`;
+      // Keep the star camera at mean distance. Scale the disc, halo and
+      // reflection together as the topocentric angular diameter changes.
+      const scale = this.pose?.scale ?? 1;
+      const r = this.radius * scale;
+      this.glow.style.transform = `translate(${lightX * r}px, ${lightY * r * vertical}px) scale(${scale})`;
       this.glow.style.opacity = String(Math.min(1, strength));
       if (!this.scene) return;
       const { height, radius, focal } = this.scene;
@@ -302,7 +306,7 @@
         this.scene.y ?? Math.max(radius, height - focal * Math.tan(this.pose.apparentAltitude));
       this.glow.style.top = y - 3.7 * radius + 'px';
       this.disc.style.top = y - radius + 'px';
-      this.disc.style.transform = `scaleY(${vertical})`;
+      this.disc.style.transform = `scale(${scale}, ${scale * vertical})`;
       const field = this.surface?.horizonWindow(this.scene, this.lighting);
       // The last atlas slice has no solar contribution in any direction.
       if (field?.index === 14 && this.scene.dark) return;
@@ -311,7 +315,7 @@
     }
 
     drawWater() {
-      this.tide.draw(this.time, this.lighting, this.radius);
+      this.tide.draw(this.time, this.lighting, this.radius * (this.pose?.scale ?? 1));
     }
 
     number(name, fallback, low = 0, high = 1) {

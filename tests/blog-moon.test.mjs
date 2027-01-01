@@ -9,6 +9,7 @@ import { frameStars, skyFocalLength } from '../src/lib/stars.ts';
 const read = (file) =>
   readFileSync(new URL('../design/moonlit-water/' + file, import.meta.url), 'utf8');
 const views = JSON.parse(read('phases.json'));
+const terrain = JSON.parse(read('surface.json'));
 const phases = ['new', ...menuPhases];
 
 test('the archive and individual poem menus share one saved moon view', (t) => {
@@ -41,32 +42,24 @@ test('the archive and individual poem menus share one saved moon view', (t) => {
   assert.deepEqual(readMoonView(), { hemisphere: 'south', phase: 'last-quarter' });
 });
 
-// Use the same classic script as the poetry pages. Keep its painted pixels, skipping
-// only the vector outlines that the browser adds on top of the terrain.
-function globe() {
-  const create = runInNewContext(read('terminator.js') + '\nmakeLunarSurface', {
-    atob,
-    Path2D: class {},
-    Math,
-  });
-  const noop = () => {};
+// Capture the same pixel grid used by the poetry pages, before CSS projection.
+function globe(map = terrain) {
+  const create = runInNewContext(
+    [read('contours.js'), read('terminator.js'), 'makeLunarSurface'].join('\n'),
+    { atob, Math },
+  );
   let pixels;
   const ctx = {
     createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
     putImageData: (frame) => {
       pixels = frame.data;
     },
-    fill: noop,
-    save: noop,
-    scale: noop,
-    rotate: noop,
-    translate: noop,
-    restore: noop,
   };
   const canvas = { getContext: () => ctx };
-  const surface = create(canvas, JSON.parse(read('surface.json')));
+  const surface = create(canvas, map);
   return {
     ...surface,
+    pixels: () => pixels,
     centreAlpha: () => pixels[4 * ((canvas.height / 2) * canvas.width + canvas.width / 2) + 3],
   };
 }
@@ -86,6 +79,40 @@ test('the illustrated Moon subtends its mean angular diameter across layouts', (
     const angle = (360 / Math.PI) * Math.atan(diameter / (2 * focal));
     assert.ok(Math.abs(angle - meanDiameter) < 1e-8);
   }
+});
+
+test('the background retains highlight levels and paints one colour per grid cell', () => {
+  const { pose, draw, pixels } = globe();
+  for (const [key, view] of Object.entries(views)) {
+    if (key.endsWith('/new')) continue;
+    draw(pose(view));
+    const rgba = pixels();
+    const words = new Uint32Array(rgba.buffer);
+    const levels = new Set();
+    for (let y = 0; y < 160; y += 2) {
+      for (let x = 0; x < 160; x += 2) {
+        const i = y * 160 + x;
+        assert.equal(words[i], words[i + 1], key);
+        assert.equal(words[i], words[i + 160], key);
+        assert.equal(words[i], words[i + 161], key);
+        if (rgba[4 * i + 3] === 255 && rgba[4 * i + 1] > 190) levels.add(rgba[4 * i + 1]);
+      }
+    }
+    assert.ok(levels.size >= 20 && Math.max(...levels) < 245, key);
+  }
+});
+
+test('a uniform albedo at opposition has no painted crater shadows or grain', () => {
+  const map = JSON.parse(read('surface.json'));
+  const data = Buffer.from(map.samples, 'base64');
+  for (let i = 0; i < data.length; i += 2) data[i] = 110;
+  map.samples = data.toString('base64');
+  const { draw, pose, pixels } = globe(map);
+  const state = pose(views['north/full']);
+  draw({ ...state, sunLon: state.lon, sunLat: state.lat });
+  const colours = new Set(new Uint32Array(pixels().buffer));
+  assert.ok(colours.delete(0));
+  assert.equal(colours.size, 1);
 });
 
 test('each night view puts the bright limb on the great circle towards the Sun', () => {
@@ -171,6 +198,8 @@ test('phase and hemisphere transitions keep the same star camera until layout ch
     radius: 50,
     pose: surface.pose(views['north/waxing-crescent']),
     glow: { style: {} },
+    disc: { style: {} },
+    tide: { draw: (_, __, radius) => (scene.reflectionRadius = radius) },
     dispatchEvent: (event) => events.push(event.type),
   });
   scene.updateSky();
@@ -181,6 +210,10 @@ test('phase and hemisphere transitions keep the same star camera until layout ch
     scene.advance(end / 2);
     assert.equal(scene.skyCamera, camera);
     scene.advance(end);
+    scene.drawWater();
+    const scale = views[key].angularDiameter / terrain.meanAngularDiameter;
+    assert.equal(scene.reflectionRadius, scene.radius * scale);
+    assert.ok(scene.glow.style.transform.endsWith(`scale(${scale})`));
     scene.updateSky();
     assert.equal(scene.skyCamera, camera);
   }

@@ -3,7 +3,6 @@
 // observer's horizon. Angles inside the renderer are in radians.
 function makeLunarSurface(canvas, map) {
   const rad = Math.PI / 180;
-  const clamp = (x) => Math.max(0, Math.min(1, x));
   const mix = (a, b, p) => a + (b - a) * p;
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const direction = (lon, lat) => [
@@ -27,6 +26,7 @@ function makeLunarSurface(canvas, map) {
       altitude,
       apparentAltitude: view.apparentAltitude * rad,
       verticalScale: view.verticalScale,
+      scale: view.angularDiameter / map.meanAngularDiameter,
       // The small third angle of the observer–Moon–Sun triangle. Keep
       // the finite distance correction when moving between two views.
       parallax: Math.PI - phase - separation,
@@ -40,7 +40,7 @@ function makeLunarSurface(canvas, map) {
       roll: view.roll * rad,
       beam: view.transmission[0],
       highlight: view.transmission[1],
-      earth: view.earthshineRatio / earthPhase(phase),
+      earth: earthPhase(phase) < 1e-9 ? 1e-4 : view.earthshineRatio / earthPhase(phase),
     };
   }
 
@@ -59,6 +59,7 @@ function makeLunarSurface(canvas, map) {
         altitude: mix(from.altitude, to.altitude, p),
         apparentAltitude: mix(from.apparentAltitude, to.apparentAltitude, p),
         verticalScale: mix(from.verticalScale, to.verticalScale, p),
+        scale: mix(from.scale, to.scale, p),
         parallax: mix(from.parallax, to.parallax, p),
         twilight: mix(from.twilight, to.twilight, p),
         east: mix(from.east, to.east, p),
@@ -107,6 +108,7 @@ function makeLunarSurface(canvas, map) {
   // Undo the compact packing in phases.py once. The stereographic chart
   // covers the near side plus the small strip revealed by libration.
   const { size, radius } = map;
+  const side = 80;
   const packed = atob(map.samples);
   const field = (read) => Float32Array.from({ length: size * size }, (_, i) => read(2 * i));
   const albedo = field((i) => packed.charCodeAt(i) / 800);
@@ -131,46 +133,67 @@ function makeLunarSurface(canvas, map) {
   }
   // Keep the broad colour steps but soften their thresholds. A cell can
   // change ink without flashing as light crosses a ridge.
-  function shades(layers, steps, threshold, width) {
+  function shades(layers, steps, threshold, interval) {
     const table = inks(layers);
     return Array.from({ length: steps + 1 }, (_, i) => {
+      const width = typeof interval === 'function' ? interval(i) : interval;
       const k = layers.findIndex((layer, j) => i < threshold(layer, j) + width / 2);
       if (k < 0) return table.at(-1);
       const t = clamp(0.5 + (i - threshold(layers[k], k)) / width);
       return table[k].map((v, c) => mix(v, table[k + 1][c], t));
     });
   }
-  const day = shades(map.day, 16 * map.day.length, (_, i) => 16 * (i + 0.5), 10);
-  const soil = shades(map.night, 255, ([level]) => 800 * level, 8);
-  const craters = map.craters.map(([lon, lat, r]) => ({
-    axis: direction(lon * rad, lat * rad),
-    r,
-  }));
-  const rims = map.rims.map((pair) => pair.map((d) => new Path2D(d)));
-  const side = 80;
+  // Keep the translucent steps intact. Above the first opaque ink use
+  // every intermediate colour, so bright terrain doesn't fall on plateaus.
+  const opaque = 4;
+  const day = shades(
+    map.day,
+    16 * map.day.length,
+    (_, i) => 16 * (i + 0.5),
+    (i) => (i < 16 * opaque ? 10 : 16),
+  );
+  const white = 9.5 * (0.88 / 0.87) ** 1.45;
+  const highlightScale = (map.day.length - opaque) / (white - opaque);
+  // Average the albedo footprint for earthshine only. Small cells on the
+  // dark side otherwise flash between inks as libration moves the map.
+  const soil = shades(map.night, 1020, ([level]) => 3200 * level, 64);
+  let darkMap = albedo;
+  for (const stride of [1, size]) {
+    const input = darkMap;
+    darkMap = input.map((v, i) => {
+      const pos = stride === 1 ? i % size : Math.floor(i / size);
+      return pos === 0 || pos === size - 1 ? v : (input[i - stride] + v + input[i + stride]) / 3;
+    });
+  }
   canvas.width = canvas.height = side * 2;
   const ctx = canvas.getContext('2d');
   const frame = ctx.createImageData(canvas.width, canvas.height);
   const rgba = frame.data;
 
-  // Fix the grain to the illustration grid, with a second, finer grid for
-  // tiny ink flecks. Never reroll it during an animation.
+  // Replicate each ink cell into a 2×2 block. CSS can then interpolate
+  // distance and refraction at the edges without blurring the whole cell.
+  const words = new Uint32Array(rgba.buffer);
   const cells = [];
-  let seed = 1923;
-  function noise() {
-    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  }
   for (let j = 0; j < side; j++) {
     for (let i = 0; i < side; i++) {
       const x = (2 * i + 1) / side - 1;
       const y = (2 * j + 1) / side - 1;
       const z2 = 1 - x * x - y * y;
       if (z2 < 0) continue;
-      const pixel = 8 * (j * canvas.width + i);
-      cells.push({ x, y, z: Math.sqrt(z2), pixel, grain: noise() - 0.5, fleck: noise() });
+      cells.push({
+        index: j * side + i,
+        first: 2 * (j * canvas.width + i),
+        x,
+        y,
+        z: Math.sqrt(z2),
+      });
     }
   }
+
+  // At the limb a single cell spans many surface normals. A point a
+  // quarter cell in from the tangent gives a finite representative cosine.
+  const grazing = Math.sqrt(1 - (1 - 0.5 / side) ** 2);
+  const coverage = contourGrid(side, cells);
 
   function draw(state) {
     const { lon, lat, sunLon, sunLat, roll } = state;
@@ -199,7 +222,15 @@ function makeLunarSurface(canvas, map) {
       mx = 0,
       my = 0;
 
-    for (const { x, y, z, pixel, grain, fleck } of cells) {
+    const sx = dot(sun, u),
+      sy = dot(sun, v),
+      sz = dot(front, sun);
+    // Project the transition width with the Sun. At zero phase angle
+    // the entire visible disc is lit, including cells at the silhouette.
+    const gateWidth = 0.055 + 0.035 * Math.sin(phase);
+    const cover = coverage(sx, sy, sz);
+    for (const { index: cell, first, rim, x, y, z } of cells) {
+      if (cover[cell] < 0) continue;
       // Lift each screen sample onto the visible hemisphere, then turn it
       // into a fixed point on the Moon, independent of the light source.
       const X = x * u[0] + y * v[0] + z * front[0];
@@ -221,69 +252,61 @@ function makeLunarSurface(canvas, map) {
       // N·L = 0 is the terminator. Small slopes catch sunlight along it,
       // but a mountain cannot be lit deep inside the geometric shadow.
       const horizon = X * sun[0] + Y * sun[1] + Z * sun[2];
-      const incidence = Math.max(0, nx * sun[0] + ny * sun[1] + nz * sun[2]);
-      const emission = Math.max(0.01, nx * front[0] + ny * front[1] + nz * front[2]);
+      // Use the same normal for both directions. Near the silhouette
+      // a nearly edge-on slope otherwise makes the ratio singular.
+      const view = nx * front[0] + ny * front[1] + nz * front[2];
+      const correction = Math.max(0, grazing - view);
+      const norm = Math.sqrt(nx * nx + ny * ny + nz * nz + correction * (2 * view + correction));
+      const emission = (view + correction) / norm;
+      let incidence = Math.max(
+        0,
+        (nx * sun[0] + ny * sun[1] + nz * sun[2] + correction * sz) / norm,
+      );
+      const amount = cover[cell];
+      // Keep the original lighting for the interior. Only a crescent's rim
+      // or a partly lit cell may need light from beyond its dark centre.
+      const edge = amount > 0 ? (rim ? 1 : clamp((1 - amount) * 2)) : 0;
+      if (edge && sz < 0) {
+        const limb = (sx * x + sy * y) * clamp(-sz * 2) * 0.34;
+        incidence = Math.max(incidence, limb * edge * (rim ? 1 : clamp(1.5 - z * z * side * 0.24)));
+      }
       const light =
         incidence *
         (1 - weight + (2 * weight) / (incidence + emission)) *
-        clamp((horizon + 0.055) / 0.09);
-      const energy = 1 - Math.exp(-((exposure * reflectance * light) ** 1.17));
+        Math.max(edge, clamp((horizon + 0.055) / gateWidth));
+      // Roll off only strong illumination before the exponential saturates.
+      // The shoulder has unit slope at its join and retains albedo differences.
+      const power = (exposure * reflectance * light) ** 1.17;
+      const energy = 1 - Math.exp(-(power <= 1 ? power : 1 + 2.5 * Math.log1p((power - 1) / 2.5)));
       const luma = energy * state.beam + energy ** 5 * state.highlight;
       const lit = luma < 0.00313 ? 12.92 * luma : 1.055 * luma ** (1 / 2.4) - 0.055;
-      flux += lit;
-      mx += x * lit;
-      my += y * lit;
-      const tone =
-        9.5 * Math.max(0, (lit - 0.12) / 0.87) ** 1.45 +
-        grain * 0.78 * clamp(lit / 0.2) +
-        (z < 0.32 ? 0.88 * clamp((lit - 0.54) / 0.12) : 0);
+      const beam = lit * amount;
+      flux += beam;
+      mx += x * beam;
+      my += y * beam;
+      // Leave the brightest ink for unit luminance, even above the atmosphere.
+      const level = 9.5 * Math.max(0, (lit - 0.12) / 0.87) ** 1.45;
+      const tone = level <= opaque ? level : opaque + (level - opaque) * highlightScale;
       const index = Math.max(0, Math.min(day.length - 1, Math.round(tone * 16)));
       const ink = day[index];
-      const shadow = soil[Math.round(800 * reflectance)];
-      const transmission = (1 - ink[3]) * earth;
-      const alpha = ink[3] + transmission * shadow[3];
-      const r = alpha ? (ink[0] + transmission * shadow[0]) / alpha : 0;
-      const g = alpha ? (ink[1] + transmission * shadow[1]) / alpha : 0;
-      const b = alpha ? (ink[2] + transmission * shadow[2]) / alpha : 0;
-      for (let sub = 0; sub < 4; sub++) {
-        const off = pixel + 4 * ((sub & 1) + (sub >> 1) * canvas.width);
-        rgba[off] = r;
-        rgba[off + 1] = g;
-        rgba[off + 2] = b;
-        rgba[off + 3] = alpha * 255;
-      }
-      if (tone > 1.5 && fleck < 0.128) {
-        const off = pixel + 4 * ((grain > 0 ? 1 : 0) + (fleck < 0.064 ? canvas.width : 0));
-        const mark = fleck % 0.064 < 0.032 ? 248 : 140;
-        for (let ch = 0; ch < 3; ch++) rgba[off + ch] = mix(rgba[off + ch], mark, 0.45);
-      }
+      const shadow = soil[Math.round(3200 * sample(darkMap, k, tx - i, ty - j))];
+      const opacity = ink[3] * amount;
+      const transmission = (1 - opacity) * earth;
+      const alpha = opacity + transmission * shadow[3];
+      const pixel = 4 * first;
+      for (let channel = 0; channel < 3; channel++)
+        rgba[pixel + channel] = alpha
+          ? (ink[channel] * amount + transmission * shadow[channel]) / alpha
+          : 0;
+      rgba[pixel + 3] = alpha * 255;
+      words[first + 1] =
+        words[first + canvas.width] =
+        words[first + canvas.width + 1] =
+          words[first];
     }
     ctx.putImageData(frame, 0, 0);
 
-    // Project the original broken crater outlines with the same camera.
-    const angle = Math.atan2(dot(sun, u), -dot(sun, v));
-    craters.forEach(({ axis, r }, i) => {
-      const facing = dot(axis, front);
-      const visible = clamp(dot(axis, sun) * 9) * clamp(facing * 5);
-      if (!visible) return;
-      const x = dot(axis, u),
-        y = dot(axis, v);
-      const phi = Math.atan2(y, x);
-      const size = (r * side * 1.32 + 0.56) / 8;
-      const [shadow, rim] = rims[i % rims.length];
-      ctx.save();
-      ctx.translate(side * (1 + x), side * (1 + y));
-      ctx.rotate(phi);
-      ctx.scale(size * Math.max(0.4, facing), size);
-      ctx.rotate(angle - phi);
-      ctx.globalAlpha = visible * 0.44;
-      ctx.fillStyle = '#686b76';
-      ctx.fill(shadow);
-      ctx.globalAlpha = visible * 0.84;
-      ctx.fillStyle = '#fffdf3';
-      ctx.fill(rim);
-      ctx.restore();
-    });
+    const angle = Math.atan2(sx, -sy);
     // Rotate the bright limb's tangent (right, up) and the line of sight
     // into a local horizontal frame. Positive relative azimuth is right.
     // This also works when the Sun passes behind us during a phase change.

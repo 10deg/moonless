@@ -8,8 +8,8 @@ from PIL import Image
 
 from moonlib.frames import az_el
 from moonlib.moonview import MEAN_LUNAR_DISTANCE_KM
-from illustrate import EARTHLIGHT, PALETTE, RIMS
-from prepare import (HERE, apparent_altitude, illustration, landmarks, observation,
+from illustrate import EARTHLIGHT, PALETTE
+from prepare import (HERE, apparent_altitude, illustration, observation,
                      open_terrain, pixels, transmission, twilight_samples)
 
 # UTC crossings of +0.683° geometric altitude in 1923. With refraction the
@@ -98,12 +98,7 @@ def surface(terrain):
     return {
         'size': size, 'radius': radius,
         'meanAngularDiameter': round(float(2 * np.degrees(mean_radius)), 8),
-        'craters': [
-            [round(f.lon_deg, 5), round(f.lat_deg, 5),
-             round(f.diameter_km / (2 * terrain.reference_radius_km), 6)]
-            for f in landmarks()
-        ],
-        'rims': RIMS, 'day': PALETTE, 'night': EARTHLIGHT,
+        'day': PALETTE, 'night': EARTHLIGHT,
         'samples': base64.b64encode(grid.tobytes()).decode('ascii'),
     }
 
