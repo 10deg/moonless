@@ -11,12 +11,12 @@ interface Props {
 
 const { posts, tags, currentTag } = Astro.props;
 const visible = tags.length > 4 ? 2 : tags.length;
-const tagUrl = (tag: string) => withBase(`/blog/tags/${tag}/`);
+const tagUrl = (tag: string) => withBase(`/poems/tags/${tag}/`);
 ---
 
 {(currentTag || tags.length > 0) && (
   <nav class="archive-tags quiet-links" aria-label={t('blog.tagsNavLabel')}>
-    {currentTag && <a href={withBase('/blog/all/')}>{t('tag.allPosts')}</a>}
+    {currentTag && <a href={withBase('/poems/all/')}>{t('tag.allPosts')}</a>}
     {tags.slice(0, visible).map((tag) => (
       <a href={tagUrl(tag)}>{tag}</a>
     ))}
@@ -44,7 +44,7 @@ const tagUrl = (tag: string) => withBase(`/blog/tags/${tag}/`);
     {posts.map(({ id, data }) => (
       <article class="entry-row">
         <h2>
-          <a href={withBase(`/blog/${id}/`)}>{data.title}</a>
+          <a href={withBase(`/poems/${id}/`)}>{data.title}</a>
           {data.byline && <span class="byline">{data.byline}</span>}
         </h2>
         {!data.byline && data.description && <p>{data.description}</p>}

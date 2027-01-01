@@ -9,7 +9,7 @@ interface Props {
 }
 
 const { entry, featured = false } = Astro.props;
-const permalink = withBase(`/blog/${entry.id}/`);
+const permalink = withBase(`/poems/${entry.id}/`);
 const { Content } = await render(entry);
 ---
 
@@ -39,7 +39,7 @@ const { Content } = await render(entry);
   {entry.data.tags.length > 0 && (
     <footer class="entry-meta reading-meta">
       {entry.data.tags.map((tag: string) => (
-        <a href={withBase(`/blog/tags/${tag}/`)}>{tag}</a>
+        <a href={withBase(`/poems/tags/${tag}/`)}>{tag}</a>
       ))}
     </footer>
   )}

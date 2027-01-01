@@ -4,7 +4,7 @@ export const zh: UIStrings = {
   'nav.home': '首页',
   'nav.about': '关于',
   'nav.works': '作品',
-  'nav.blog': '抄诗',
+  'nav.poems': '抄诗',
   'nav.photos': '照片',
   'nav.pieces': '片段',
   'nav.search': '搜索',
@@ -57,7 +57,7 @@ export const zh: UIStrings = {
   'post.next': '下一首',
   'post.relatedEyebrow': '相关诗歌',
   'post.breadcrumbHome': '首页',
-  'post.breadcrumbBlog': '抄诗',
+  'post.breadcrumbPoems': '抄诗',
 
   'comments.eyebrow': '评论',
   'comments.failed': '评论加载失败，可在 {link} 阅读。',

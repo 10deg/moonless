@@ -18,7 +18,7 @@ export const en = {
   'nav.home': 'Home',
   'nav.about': 'About',
   'nav.works': 'Works',
-  'nav.blog': 'Poems',
+  'nav.poems': 'Poems',
   'nav.photos': 'Photos',
   'nav.pieces': 'Pieces',
   'nav.search': 'Search',
@@ -77,7 +77,7 @@ export const en = {
   'post.next': 'Next',
   'post.relatedEyebrow': 'Related',
   'post.breadcrumbHome': 'Home',
-  'post.breadcrumbBlog': 'Poems',
+  'post.breadcrumbPoems': 'Poems',
 
   // Comments (rendered only when GISCUS.enabled)
   'comments.eyebrow': 'Comments',

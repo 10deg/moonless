@@ -1,5 +1,10 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 
+// The old page and its share image for 1964 used the section name as the slug.
+export function legacyPoemSlug(id: string) {
+  return id === '1964' ? '抄诗' : id;
+}
+
 // Ties follow the reading order, keeping related collections together.
 export function blogTags(posts: CollectionEntry<'blog'>[]) {
   const counts = new Map<string, number>();

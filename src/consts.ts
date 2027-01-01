@@ -89,7 +89,7 @@ export type NavItem =
  *  localize through the UI dictionary; give a page you add yourself a literal
  *  `label` instead — one of the two is required. */
 export const NAV_ITEMS: readonly NavItem[] = [
-  { href: '/blog/', labelKey: 'nav.blog' },
+  { href: '/poems/', labelKey: 'nav.poems' },
   { href: '/works/', labelKey: 'nav.works' },
   { href: '/lunar/', label: 'Lunar' },
   { href: '/photos/', labelKey: 'nav.photos' },

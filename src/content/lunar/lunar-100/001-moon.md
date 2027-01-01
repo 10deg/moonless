@@ -19,7 +19,7 @@ photos:
 
 <blockquote>
   <em lang="es">Luna que no sea espejo del pasado, ...</em>
-  <cite>——Jorge Luis Borges<a href="../../../blog/抄诗/">《1964》</a></cite>
+  <cite>——Jorge Luis Borges<a href="../../../poems/1964/">《1964》</a></cite>
 </blockquote>
 
 <p class="subject">

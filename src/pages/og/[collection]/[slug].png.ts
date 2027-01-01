@@ -1,10 +1,10 @@
 import type { APIRoute, GetStaticPaths } from 'astro';
-import { getCollection } from 'astro:content';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import satori from 'satori';
 import sharp from 'sharp';
 import { SITE } from '../../../consts';
+import { getPublishedPosts, legacyPoemSlug } from '../../../lib/blog';
 
 // Build-time generated Open Graph images for every poem,
 // rendered in the theme's light palette (see global.css tokens). The static
@@ -17,15 +17,19 @@ interface OgProps {
 }
 
 export const getStaticPaths = (async () => {
-  const blog = await getCollection('blog', ({ data }) => !data.draft);
-  return blog.map((entry) => ({
-    params: { collection: 'blog', slug: entry.id },
-    props: {
-      title: entry.data.title,
-      description: entry.data.description,
+  const poems = await getPublishedPosts();
+  return poems.flatMap(({ id, data }) => {
+    const props = {
+      title: data.title,
+      description: data.description,
       kind: 'Poems',
-    } satisfies OgProps,
-  }));
+    } satisfies OgProps;
+    // Cached social previews still fetch the original PNG directly.
+    return [
+      { params: { collection: 'poems', slug: id }, props },
+      { params: { collection: 'blog', slug: legacyPoemSlug(id) }, props },
+    ];
+  });
 }) satisfies GetStaticPaths;
 
 // Satori has no oklch() support, so these are hex equivalents of the
