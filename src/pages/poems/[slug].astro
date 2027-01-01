@@ -62,8 +62,10 @@ const schema = [
   image={withBase(shareImage)}
 >
   <StructuredData slot="head" schema={schema} />
-  <MoonSettings slot="rail-tools" />
-  <RandomPoem slot="dateline" current={entry.id} />
+  <Fragment slot="rail-tools">
+    <MoonSettings />
+    <RandomPoem current={entry.id} />
+  </Fragment>
   <Poem entry={entry} />
 
   <Comments />

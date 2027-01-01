@@ -15,8 +15,8 @@ interface Props {
 >
   <svg
     aria-hidden="true"
-    width="23"
-    height="23"
+    width="20"
+    height="20"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
@@ -81,15 +81,12 @@ interface Props {
 </script>
 
 <style>
-  :global(.site-footer:has(.random-poem)) {
-    position: static;
-  }
   .random-poem {
+    appearance: none;
     display: grid;
     place-items: center;
     width: 44px;
-    min-height: var(--footer-height);
-    margin-inline-start: -0.5rem;
+    height: 44px;
     padding: 0;
     border: 0;
     background: transparent;
@@ -97,9 +94,26 @@ interface Props {
     color: inherit;
     cursor: pointer;
     touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
   .random-poem:is(:hover, :focus-visible) {
     color: var(--color-accent-hover);
+  }
+  /* With the navigation across the top, keep the arrows at the end of the poem. */
+  @media (max-width: 600px), (max-width: 700px) and (orientation: portrait) {
+    :global(body:has(.random-poem)) {
+      position: relative;
+    }
+    .random-poem {
+      position: absolute;
+      bottom: var(--edge);
+      left: -0.5rem;
+      background: radial-gradient(
+        closest-side,
+        color-mix(in srgb, var(--color-base) 58%, transparent),
+        transparent
+      );
+    }
   }
   @media (prefers-reduced-motion: no-preference) {
     svg {

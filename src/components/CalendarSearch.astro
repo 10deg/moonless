@@ -1,0 +1,25 @@
+---
+interface Props {
+  label: string;
+  placeholder: string;
+}
+
+const { label, placeholder } = Astro.props;
+---
+
+<label class="calendar-search">
+  <svg
+    viewBox="0 0 24 24"
+    width="16"
+    height="16"
+    aria-hidden="true"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.7"
+    stroke-linecap="round"
+  >
+    <circle cx="10.5" cy="10.5" r="7.4"></circle>
+    <path d="m16 16 5.3 5.3"></path>
+  </svg>
+  <input type="search" aria-label={label} placeholder={placeholder} enterkeyhint="search" />
+</label>

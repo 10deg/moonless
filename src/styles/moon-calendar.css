@@ -189,11 +189,36 @@ moon-calendar {
   }
   & input {
     cursor: text;
-    width: clamp(10rem, 20cqw, 16rem);
     padding-inline: 0.5rem;
   }
   & input::placeholder {
     color: var(--color-muted);
+  }
+  .calendar-search {
+    position: relative;
+    display: grid;
+    align-items: center;
+    min-width: 0;
+    width: clamp(10rem, 20cqw, 16rem);
+    &:has(input[hidden]) {
+      display: none;
+    }
+    & svg {
+      position: absolute;
+      inset-inline-start: 0.55rem;
+      color: var(--color-muted);
+      pointer-events: none;
+    }
+    &:focus-within svg {
+      color: var(--color-accent);
+    }
+    & input {
+      width: 100%;
+      padding-inline-start: 2rem;
+    }
+    & input::-webkit-search-decoration {
+      appearance: none;
+    }
   }
   .months:not([hidden]) {
     display: grid;
@@ -447,7 +472,7 @@ moon-calendar {
       width: 100%;
       justify-content: flex-start;
     }
-    .tools input {
+    .tools .calendar-search {
       flex: 1;
     }
     .list .forecast {
@@ -455,6 +480,13 @@ moon-calendar {
     }
     .dates button {
       min-height: 5.3rem;
+    }
+  }
+  @container (max-width:46rem) {
+    /* Give the longer archive placeholder room beside the filters. */
+    .tools [data-return-night]:not([hidden]) {
+      flex-basis: 100%;
+      text-align: left;
     }
   }
   @container (max-width:36rem) {
@@ -471,9 +503,6 @@ moon-calendar {
       max-width: none;
       /* Wrap the pair when a full event name needs its own row. */
       flex: 1 0 auto;
-    }
-    .tools input {
-      flex: 1 1 72%;
     }
     .dates button {
       padding: 0.32rem 0.2rem;
@@ -596,12 +625,8 @@ moon-calendar {
       gap: 0.4rem 0.6rem;
       padding-block: 0.36rem;
     }
-    .tools input {
+    .tools .calendar-search {
       flex: 1 1 65%;
-    }
-    .tools [data-return-night]:not([hidden]) {
-      flex-basis: 100%;
-      text-align: left;
     }
     .months button {
       font-size: 0.87rem;

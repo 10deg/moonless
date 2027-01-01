@@ -1,4 +1,5 @@
 ---
+import CalendarSearch from './CalendarSearch.astro';
 import { archiveTitle, clairObscur, recommendationTitle } from '../lib/moon-labels';
 
 interface Props {
@@ -60,12 +61,7 @@ const groups = [
           <option value="time">按拍摄时间</option>
           <option value="height">按高度角</option>
         </select>
-        <input
-          type="search"
-          aria-label="搜索当晚的拍摄目标"
-          placeholder="搜索拍摄目标"
-          enterkeyhint="search"
-        />
+        <CalendarSearch label="搜索当晚的拍摄目标" placeholder="搜索拍摄目标" />
       </div>
     </div>
     <div class="night-focus">

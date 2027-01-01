@@ -11,8 +11,10 @@ const posts = await getPublishedPosts();
 ---
 
 <BaseLayout title={t('blog.title')}>
-  <MoonSettings slot="rail-tools" />
-  {posts.length > 0 && <RandomPoem slot="dateline" />}
+  <Fragment slot="rail-tools">
+    <MoonSettings />
+    {posts.length > 0 && <RandomPoem />}
+  </Fragment>
   {posts.length ? (
     <div id="poem-choice" data-pagefind-ignore>
       {posts.map((entry) => (

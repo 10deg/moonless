@@ -203,8 +203,8 @@ moon-calendar {
     & select {
       font-size: 0.8rem;
     }
-    & input {
-      width: clamp(8.5rem, 16cqw, 11rem);
+    .calendar-search {
+      width: clamp(10rem, 16cqw, 11rem);
     }
   }
   .night-search {
@@ -511,7 +511,7 @@ moon-calendar {
       grid-template-columns: auto minmax(0, 1fr);
       gap: 0.75rem;
     }
-    .night-search input {
+    .night-search .calendar-search {
       width: 100%;
     }
     .night-tabs {
