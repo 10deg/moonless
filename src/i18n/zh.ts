@@ -44,12 +44,12 @@ export const zh: UIStrings = {
   'pagination.label': '分页',
 
   'blog.title': '抄诗',
+  'blog.random': '随机换一首诗',
   'blog.empty': '暂无诗歌',
   'blog.tagsNavLabel': '诗歌标签',
   'blog.moreTags': '更多标签',
   'tag.title': '{tag}',
   'tag.description': '「{site}」中标有「{tag}」的诗歌',
-  'tag.allPosts': '全部',
 
   'post.readingTime': '{minutes} 分钟',
   'post.adjacentLabel': '相邻诗歌',

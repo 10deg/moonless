@@ -6,17 +6,15 @@ import { withBase } from '../lib/url';
 interface Props {
   posts: CollectionEntry<'blog'>[];
   tags: string[];
-  currentTag?: string;
 }
 
-const { posts, tags, currentTag } = Astro.props;
+const { posts, tags } = Astro.props;
 const visible = tags.length > 4 ? 2 : tags.length;
 const tagUrl = (tag: string) => withBase(`/poems/tags/${tag}/`);
 ---
 
-{(currentTag || tags.length > 0) && (
+{tags.length > 0 && (
   <nav class="archive-tags quiet-links" aria-label={t('blog.tagsNavLabel')}>
-    {currentTag && <a href={withBase('/poems/all/')}>{t('tag.allPosts')}</a>}
     {tags.slice(0, visible).map((tag) => (
       <a href={tagUrl(tag)}>{tag}</a>
     ))}

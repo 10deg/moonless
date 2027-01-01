@@ -180,6 +180,11 @@ button:hover {
   margin-block: auto;
   gap: clamp(0.125rem, 1.8svh, 1.125rem);
 }
+.site-nav [data-poems-nav] {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
 .nav-search,
 .site-nav a {
   min-height: 44px;

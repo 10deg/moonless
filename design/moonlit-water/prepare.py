@@ -7,6 +7,7 @@ The HTML itself needs neither Python nor the Moon checkout.
 import argparse
 import json
 from datetime import datetime, timezone
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -30,13 +31,25 @@ def pixels(rgb):
     return (np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
-def transmission(altitude):
-    """Integrate Cerulea's 81 spectral bands with refraction, AOD .05, 300 DU."""
+@cache
+def atmosphere():
     file = CERULEA / 'transmission.bin'
     size, bands = map(int, np.fromfile(file, '<u4', 2))
     data = np.fromfile(file, '<f8', offset=8)
-    columns = data[:size * 8].reshape(size, 8)
-    spectrum = data[size * 8:].reshape(bands, 6)
+    return data[:size * 8].reshape(size, 8), data[size * 8:].reshape(bands, 6)
+
+
+def apparent_altitude(geometric):
+    """Invert Cerulea's refracted line of sight (degrees above the sea horizon)."""
+    columns, _ = atmosphere()
+    apparent = 90 * np.linspace(0, 1, len(columns)) ** 2
+    return np.interp(geometric, columns[:, 6], apparent)
+
+
+def transmission(altitude):
+    """Integrate Cerulea's 81 spectral bands with refraction, AOD .05, 300 DU."""
+    columns, spectrum = atmosphere()
+    size = len(columns)
     index = np.rint((altitude / 90) ** 0.5 * (size - 1)).astype(int)
     depth = np.einsum('ij,kj->ik', columns[index, 3:6] * [1, 1, .05], spectrum[:, :3])
     xyz = np.einsum('ij,jk->ik', np.exp(-depth), spectrum[:, 3:])
@@ -107,17 +120,25 @@ def illustration(view, info, terrain, exposure=16, earthlit=False):
     frame = render_moon(view=view, terrain=terrain, settings=options, keep_disk_alpha=True)
     # Tsukikage traces the whole disc with the lunar pole up. The SVG uses
     # the local sky frame. The continuous texture is rotated in the browser.
-    beam = transmission(np.array([view.moon_elevation_deg]))
+    beam = transmission(np.array([info.get('apparentAltitude', view.moon_elevation_deg)]))
     coverage = np.maximum(frame.disk_alpha[:, :, None] / 255., 1 / 255)
     day = 1 - np.exp(-(exposure * frame.sunlit / coverage) ** 1.17)
     direct = day * beam ** .83 + .34 * day ** 5 * (1 - beam)
+    direct *= info.get('gain', 1)
 
     def srgb(light):
         return np.where(light < .00313, 12.92 * light, 1.055 * light ** (1 / 2.4) - .055)
 
     # Keep the glints and aureole on the bright limb. The extra display
     # exposure for the night side below must not shift this centre of light.
-    luma = np.einsum('ijk,k->ij', srgb(direct), [.2126, .7152, .0722]) * coverage[:, :, 0]
+    # The Poems renderer converts the two beam terms to linear luminance
+    # before applying the transfer function for its monochrome palette.
+    weights = [.2126, .7152, .0722]
+    if 'gain' in info:
+        luma = srgb(np.einsum('ijk,k->ij', direct, weights))
+    else:
+        luma = np.einsum('ijk,k->ij', srgb(direct), weights)
+    luma *= coverage[:, :, 0]
     coords = ((np.arange(size) + .5) / size - .5) * 2 / options.disk_fraction
     flux = luma.sum()
     info['light'] = [round(float((luma.sum(axis=ax) * coords).sum() / flux), 5)
@@ -153,24 +174,30 @@ def moon(view, info):
         encoding='utf8')
 
 
-def twilight():
-    # Seven rows of full-sky gradients. Keep the measured relative colour and
-    # directionality, compress the exposure for reading against the sky.
+def twilight_samples(bearing, elevation, depressions):
+    """Cerulea RGB radiances for rays relative to the Sun, AOD .05, 300 DU."""
     m = json.loads((CERULEA / 'manifest.json').read_text())
     grid = np.fromfile(CERULEA / 'twilight.bin', '<f2').reshape(
         2, len(m['aods']), 41, len(m['mu']), len(m['azimuth']), 3)
-    y, x = np.mgrid[0:256, 0:96] / np.array([255, 95])[:, None, None]
-    az = np.interp(80 - 47 * x, m['azimuth'], np.arange(len(m['azimuth'])))
-    mu = np.interp(np.sin(np.radians(53 * (1 - y))), m['mu'], np.arange(len(m['mu'])))
-    i, j = mu.astype(int), az.astype(int)
-    base = ([4, 12, 23] + y[:, :, None] ** 1.3 * [11, 23, 27]) / 255
-    images = []
-    for depression, peak in zip(range(6, 19, 2), [1.12, .99, .82, .65, .43, .22, .085]):
+    az = np.interp(bearing, m['azimuth'], np.arange(len(m['azimuth'])))
+    mu = np.interp(np.sin(np.radians(elevation)), m['mu'], np.arange(len(m['mu'])))
+    i = np.minimum(mu.astype(int), len(m['mu']) - 2)
+    j = np.minimum(az.astype(int), len(m['azimuth']) - 2)
+    for depression in depressions:
         field = grid[1, m['aods'].index(.05), 2 * (24 - depression)].astype(float)
         log_xyz = sum(field[i + dy, j + dx] * (wy * wx)[:, :, None]
                   for dy, wy in enumerate([1 - (mu - i), mu - i])
                   for dx, wx in enumerate([1 - (az - j), az - j]))
-        rgb = np.maximum(np.einsum('ijk,lk->ijl', np.exp2(log_xyz), XYZ_TO_RGB), 0)
+        yield np.maximum(np.einsum('ijk,lk->ijl', np.exp2(log_xyz), XYZ_TO_RGB), 0)
+
+
+def twilight():
+    # Seven rows of full-sky gradients for the adjustable standalone illustration.
+    y, x = np.mgrid[0:256, 0:96] / np.array([255, 95])[:, None, None]
+    samples = twilight_samples(80 - 47 * x, 53 * (1 - y), range(6, 19, 2))
+    base = ([4, 12, 23] + y[:, :, None] ** 1.3 * [11, 23, 27]) / 255
+    images = []
+    for rgb, peak in zip(samples, [1.12, .99, .82, .65, .43, .22, .085]):
         sky = (rgb / rgb.max()) ** .47
         sky *= (.45 + .55 * y[:, :, None]) * peak
         images.append(pixels(1 - (1 - base) * np.exp(-1.65 * sky)))

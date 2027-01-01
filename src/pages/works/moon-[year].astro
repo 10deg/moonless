@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { t } from '../../i18n';
+import MoonOverview from '../../components/MoonOverview.astro';
 import MoonShooting from '../../components/MoonShooting.astro';
 import moon2026 from '../../data/moon-2026.json';
 import moon2027 from '../../data/moon-2027.json';
@@ -119,6 +120,9 @@ const calendar = { days: forecast.days, rows: forecast.rows.map(forecastLabels),
       ))}
     </nav>
     <div class="results" data-pagefind-ignore></div>
+    <template data-overview data-pagefind-ignore>
+      <MoonOverview year={year} rows={forecast.rows} />
+    </template>
     <MoonShooting year={year} />
     <noscript>请启用 JavaScript 查看月历。</noscript>
     <details class="notes">
@@ -145,6 +149,9 @@ const calendar = { days: forecast.days, rows: forecast.rows.map(forecastLabels),
         行星合月取行星中心与月心的角距离最小的时刻。两个天体的视圆面发生接触时，归入月掩行星。极低照明率的预报在朔日前后的清晨和黄昏每
         5 分钟计算一次，要求太阳高度角为 −8° 至 0°、月球高度角至少为 2°、月球照明率为 0.05% 至
         25%。Cheshire Moon 以月心高度角 0.125° 为准。
+      </p>
+      <p>
+        「年度精选」从极低照明率的站心预报中选出五个时段。按预报时刻的月球高度角乘以太阳低于地平线的角度，再除以站心照明率，从高到低排序。这个排名兼顾月牙细度和观测条件，未考虑天气和地平线遮挡。
       </p>
       <p>
         「{recommendationTitle}」覆盖所选日期的傍晚至次日清晨。观测站的太阳高度角须不超过

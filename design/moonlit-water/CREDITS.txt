@@ -14,7 +14,8 @@ The animation interpolates the viewing and solar directions and
 shades a compact terrain map with a simplified lunar-Lambert model.
 The narrow field uses the Moon's angular diameter at mean distance
 and the illustrated lunar radius for all phases and both hemispheres.
-Placement, exposure, sky and water are art directed.
+The Poems views use the local solar and lunar azimuths and elevations
+at moonrise or moonset. Exposure, contrast and framing are art directed.
 The crater centres use IAU feature positions. Their rims are drawn at
 an exaggerated scale.
 
@@ -26,9 +27,11 @@ https://data.lroc.im-ldi.com/lroc/view_rdr/WAC_HAPKE
 
 Twilight and transmission tables from Tsukikage's integration of Cerulea.
 https://github.com/LoveDaisy/Cerulea/tree/867a433adc24285b29eea9a76bfc02702ff97421
-The gradients sample solar elevations -6 to -18 degrees, AOD 0.05,
-300 DU ozone. The haze above the horizon is a procedural colour wash.
-The disc uses transmission at its computed elevation.
+The standalone gradients sample solar elevations -6 to -18 degrees.
+Poems samples all azimuths from -4 to -18 degrees solar elevation,
+with AOD 0.05 and 300 DU ozone. The haze is a procedural colour wash.
+Atmospheric refraction sets the apparent altitude, vertical compression
+and line of sight for transmission in the Poems views.
 
 Tsukikage
 MIT License

@@ -177,6 +177,7 @@ function setup(root: HTMLElement) {
   const surfaceCategory = get<HTMLSelectElement>('[name=surface]');
   const origin = get<HTMLSelectElement>('[name=origin]');
   const query = get<HTMLInputElement>('.tools input[type=search]');
+  const reset = get('[data-reset]');
   const dateInput = get<HTMLInputElement>('.night-nav input');
   const year = dateInput.min.slice(0, 4);
   const earlier = get<HTMLButtonElement>('[data-shift="-1"]');
@@ -184,6 +185,7 @@ function setup(root: HTMLElement) {
   const archive = get('[data-archive]');
   const back = get('[data-return-night]');
   const output = get('.results');
+  const overviewTemplate = get<HTMLTemplateElement>('[data-overview]');
   const months = get('.months');
   const tone = get('[data-tone]'),
     flat = get('[data-flat]');
@@ -239,12 +241,18 @@ function setup(root: HTMLElement) {
 
   function render(pick: 'current' | 'first' | 'month' = 'current') {
     const annual = view === 'archive';
+    const overview = view === 'overview';
     for (const btn of views) btn.setAttribute('aria-pressed', String(view === btn.dataset.view));
     months.hidden = view !== 'month';
     panel.hidden = view !== 'month';
-    category.hidden = annual;
+    category.hidden = annual || overview;
     surfaceCategory.hidden = !annual;
     back.hidden = !annual;
+    origin.hidden = query.hidden = reset.hidden = overview;
+    if (overview) {
+      output.replaceChildren(overviewTemplate.content.cloneNode(true));
+      return;
+    }
     query.placeholder = annual ? '地貌、事件或日期' : '事件或日期';
     query.setAttribute(
       'aria-label',
@@ -284,28 +292,6 @@ function setup(root: HTMLElement) {
       output.innerHTML = `<section class="list"><div class="caption"><h2>${annual ? archiveTitle : '全年清单'}</h2><small aria-live="polite">${rows.length} 条</small></div>
     ${annual ? `<p class="archive-note">年表包含白天和月球在地平线以下的时段。请在「${recommendationTitle}」中查看当晚适合拍摄的时段。</p>` : ''}
     <div class="entries">${rows.map((r) => eventRow(r, true)).join('') || empty}</div></section>`;
-      return;
-    }
-    if (view === 'overview') {
-      const stats = Array.from(category.options)
-        .slice(1)
-        .map(({ value }) => {
-          const list = rows.filter((r) => r.cat === value);
-          const totals = ['地心', '站心', '共同']
-            .map((key) => {
-              const count = list.filter((r) => r.ref === key).length;
-              return count ? (key === '共同' ? '地心和站心共用' : key) + ' ' + count : '';
-            })
-            .filter(Boolean);
-          return `<button data-category="${value}">${categories[value]}<strong>${list.length}</strong><small>${totals.join('　')}</small></button>`;
-        })
-        .join('');
-      const focus = rows.filter(
-        (r) => r.cat === '月食' || (r.cat === '月面大小' && /满月|月亮|全年/.test(r.title)),
-      );
-      output.innerHTML = `<section class="list"><div class="caption"><h2>年度概览</h2><small>${rows.length} 条</small></div>
-    <div class="statistics">${stats}</div>
-    <div class="caption"><h2>月食与月球视直径</h2></div>${focus.map((r) => eventRow(r, true)).join('') || empty}</section>`;
       return;
     }
     if (pick === 'month' || (pick === 'first' && !rows.some((r) => overlaps(r, day)))) {
@@ -378,9 +364,9 @@ function setup(root: HTMLElement) {
       if (matchMedia('(max-width: 800px)').matches)
         get('.agenda').scrollIntoView({ block: 'start' });
     } else if (button?.dataset.category) {
+      origin.value = query.value = '';
       category.value = button.dataset.category;
-      view = 'year';
-      render();
+      changeView('year');
     }
   };
   category.onchange = origin.onchange = surfaceCategory.onchange = () => render('first');
@@ -388,7 +374,7 @@ function setup(root: HTMLElement) {
     if (view !== 'archive') view = 'year';
     render();
   };
-  get('[data-reset]').onclick = () => {
+  reset.onclick = () => {
     category.value = surfaceCategory.value = origin.value = query.value = '';
     planner.reset();
     view = 'month';

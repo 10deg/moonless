@@ -24,7 +24,8 @@ export async function bundleMoonlitWater(directory, { relief = true, phases = fa
       js = js.replace(token, 'null');
       continue;
     }
-    const data = await read(asset, 'base64');
+    const file = phases && asset === 'twilight.webp' ? 'horizon.webp' : asset;
+    const data = await read(file, 'base64');
     const type = asset.endsWith('.svg') ? 'image/svg+xml' : 'image/webp';
     js = js.replace(token, "'data:" + type + ';base64,' + data + "'");
   }

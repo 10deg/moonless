@@ -60,6 +60,7 @@ export const en = {
 
   // Poetry index
   'blog.title': 'Poems',
+  'blog.random': 'Read another random poem',
   'blog.empty': 'No poems yet.',
   'blog.tagsNavLabel': 'Poem tags',
   'blog.moreTags': 'More tags',
@@ -68,7 +69,6 @@ export const en = {
   // in the dictionary even though it reads like page copy.
   'tag.title': 'Poems tagged “{tag}”',
   'tag.description': 'Poems tagged {tag} on {site}.',
-  'tag.allPosts': 'All poems',
 
   // Poem
   'post.readingTime': '{minutes} min read',

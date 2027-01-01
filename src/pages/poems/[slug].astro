@@ -1,6 +1,6 @@
 ---
 import Poem from '../../components/Poem.astro';
-import AllPoemsLink from '../../components/AllPoemsLink.astro';
+import RandomPoem from '../../components/RandomPoem.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import BlogMoon from '../../components/BlogMoon.astro';
 import MoonSettings from '../../components/MoonSettings.astro';
@@ -63,7 +63,7 @@ const schema = [
 >
   <StructuredData slot="head" schema={schema} />
   <MoonSettings slot="rail-tools" />
-  <AllPoemsLink slot="dateline" />
+  <RandomPoem slot="dateline" current={entry.id} />
   <Poem entry={entry} />
 
   <Comments />

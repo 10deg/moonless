@@ -59,13 +59,14 @@ import { defaultPhase } from '../lib/blog-moon';
       ),
       linear-gradient(transparent 2%, #0002 24%, #0008 40%, #000e 56%, black 68%);
   }
-  /* Wide, off-centre shadows leave the horizon open on both sides of the disc. */
+  /* Keep the text and controls readable without pinning the brightest part
+     of the horizon to the Moon. The solar glow can come from either side. */
   .blog-shore::after {
     content: '';
     position: absolute;
     inset: 0;
     --rail-shade: radial-gradient(
-      ellipse 36% 94% at 108% 72%,
+      ellipse 24% 94% at 108% 72%,
       rgb(5 7 15 / 83%) 9%,
       rgb(5 7 15 / 65%) 34%,
       rgb(5 7 15 / 30%) 58%,
@@ -74,12 +75,12 @@ import { defaultPhase } from '../lib/blog-moon';
     );
     background:
       radial-gradient(
-        ellipse 78% 124% at -9% 76%,
+        ellipse 69% 124% at -9% 76%,
         rgb(5 7 15 / 94%) 13%,
         rgb(5 7 15 / 84%) 44%,
-        rgb(5 7 15 / 56%) 64%,
-        rgb(5 7 15 / 19%) 81%,
-        rgb(5 7 15 / 4%) 92%,
+        rgb(5 7 15 / 52%) 64%,
+        rgb(5 7 15 / 14%) 81%,
+        rgb(5 7 15 / 3%) 92%,
         transparent
       ),
       var(--rail-shade);

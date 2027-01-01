@@ -10,14 +10,35 @@ const posts = await getPublishedPosts();
 ---
 
 <BaseLayout title={t('blog.title')}>
+  <meta slot="head" name="robots" content="noindex" />
   <MoonSettings slot="rail-tools" />
-  <section class="section archive" aria-labelledby="blog-title">
+  <section
+    id="poems-archive"
+    class="section archive"
+    aria-labelledby="blog-title"
+    data-pagefind-ignore
+    hidden
+  >
     <h1 id="blog-title" class="section-title">
       {t('blog.title')}
     </h1>
     <BlogList posts={posts} tags={blogTags(posts)} />
   </section>
   <BlogMoon />
+  <script>
+    import { withBase } from '../../lib/url';
+
+    // Only the fifth tap creates this history entry. Going back from a
+    // permalink restores the list, while a fresh visit opens a random poem.
+    function revealArchive() {
+      const list = document.getElementById('poems-archive');
+      if (!list) return;
+      if (history.state?.poemsArchive) list.hidden = false;
+      else location.replace(withBase('/poems/'));
+    }
+    revealArchive();
+    document.addEventListener('astro:after-swap', revealArchive);
+  </script>
 </BaseLayout>
 
 <style>

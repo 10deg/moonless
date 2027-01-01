@@ -7,7 +7,7 @@ import { remarkReadingTime } from './remark-reading-time.mjs';
 import { rehypeVerse } from './rehype-verse.mjs';
 
 const base = '/moonless';
-const archive = `${base}/poems/all/`;
+const poems = `${base}/poems/`;
 
 // https://astro.build/config
 export default defineConfig({
@@ -17,18 +17,23 @@ export default defineConfig({
   base,
   // The former Blog entry points and retired tags still work on GitHub Pages.
   redirects: {
-    '/blog': `${base}/poems/`,
-    '/blog/all': archive,
-    '/blog/2': archive,
-    '/blog/tags/抄诗/2': archive,
-    '/blog/tags/抄诗': archive,
-    '/blog/tags/Jorge Luis Borges': archive,
+    '/blog': poems,
+    '/blog/all': poems,
+    '/blog/2': poems,
+    '/blog/tags/抄诗/2': poems,
+    '/blog/tags/抄诗': poems,
+    '/blog/tags/Jorge Luis Borges': poems,
     '/poems/抄诗': `${base}/poems/1964/`,
   },
   integrations: [
     mdx(),
     // The generated /blog/[slug] pages exist only to forward old bookmarks.
-    sitemap({ filter: (page) => !new URL(page).pathname.startsWith(`${base}/blog/`) }),
+    sitemap({
+      filter: (page) => {
+        const path = new URL(page).pathname;
+        return !path.startsWith(`${base}/blog/`) && path !== `${poems}all/`;
+      },
+    }),
   ],
   markdown: {
     processor: unified({

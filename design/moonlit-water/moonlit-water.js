@@ -77,20 +77,33 @@
     return layer;
   }
 
-  function paintSky(canvas, scene) {
-    const { width, height, x, y, radius, night, painted, roll } = scene;
+  function paintSky(canvas, scene, field) {
+    const { width, height, x, y, radius, painted, roll } = scene;
     const ctx = canvas.getContext('2d', { alpha: false });
-    const ratio = Math.min(devicePixelRatio, 2.5, Math.sqrt(6000000 / (width * height)));
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
-    ctx.scale(canvas.width / width, canvas.height / height);
-    // A slice covers the entire sky. Inset by a pixel to avoid leaking colour
-    // across adjacent solar altitudes when scaling the Cerulea atlas.
-    const index = night * 6;
-    const slice = atlas.naturalHeight / 7;
+    const ratio = field
+      ? Math.min(2, 896 / width, 384 / height)
+      : Math.min(devicePixelRatio, 2.5, Math.sqrt(6000000 / (width * height)));
+    const w = Math.round(width * ratio),
+      h = Math.round(height * ratio);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    ctx.setTransform(w / width, 0, 0, h / height, 0, 0);
+    const index = field ? field.index : scene.night * 6;
+    const night = field ? index / 14 : scene.night;
+    const slice = atlas.naturalHeight / (field ? 15 : 7);
     function layer(k, weight) {
       ctx.globalAlpha = weight;
-      ctx.drawImage(atlas, 0, k * slice + 1, atlas.naturalWidth, slice - 2, 0, 0, width, height);
+      if (field) {
+        // Sample through the centres of the first/last texels. One column
+        // per degree, 4° from the horizon to the top of each exposure.
+        const sx = atlas.naturalWidth / 2 + field.offset;
+        const sh = ((slice - 1) * field.elevation) / 4;
+        ctx.drawImage(atlas, sx, (k + 1) * slice - 0.5 - sh, field.span, sh, 0, 0, width, height);
+      } else {
+        ctx.drawImage(atlas, 0, k * slice + 1, atlas.naturalWidth, slice - 2, 0, 0, width, height);
+      }
     }
     if (atlas.naturalHeight) {
       layer(Math.floor(index), 1);
@@ -103,19 +116,32 @@
       ctx.fillRect(0, 0, width, height);
     }
     ctx.globalAlpha = 1;
-    const shade = ctx.createLinearGradient(0, 0, width, 0);
-    shade.addColorStop(0, 'rgba(2,17,31,' + (0.54 - night * 0.2) + ')');
-    shade.addColorStop(0.46, 'rgba(3,19,33,.135)');
-    shade.addColorStop(0.66, 'rgba(3,19,33,.08)');
-    shade.addColorStop(0.8, 'rgba(3,19,33,.115)');
-    shade.addColorStop(1, 'rgba(3,14,27,.25)');
-    ctx.fillStyle = shade;
-    ctx.fillRect(0, 0, width, height);
+    if (field && field.side) {
+      // Bring out the small difference in radiance across this narrow field.
+      // Fade to navy away from the Sun while leaving the sunward sky intact.
+      const reach = Math.sign(field.side) * scene.focal * Math.tan(Math.PI / 180);
+      const shade = ctx.createLinearGradient(x - reach, 0, x + reach, 0);
+      const depth = Math.min(0.78, Math.abs(field.side) * 2.55);
+      shade.addColorStop(0, `rgba(5,17,33,${depth})`);
+      shade.addColorStop(0.5, `rgba(5,17,33,${depth * 0.44})`);
+      shade.addColorStop(1, 'rgba(5,17,33,0)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, width, height);
+    } else if (!field) {
+      const shade = ctx.createLinearGradient(0, 0, width, 0);
+      shade.addColorStop(0, 'rgba(2,17,31,' + (0.54 - night * 0.2) + ')');
+      shade.addColorStop(0.46, 'rgba(3,19,33,.135)');
+      shade.addColorStop(0.66, 'rgba(3,19,33,.08)');
+      shade.addColorStop(0.8, 'rgba(3,19,33,.115)');
+      shade.addColorStop(1, 'rgba(3,14,27,.25)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, width, height);
+    }
 
     // Crop on narrow screens to keep the wisps horizontal.
     wash ??= makeWash();
     const span = Math.max(width, height * 1.72);
-    ctx.globalAlpha = 1 - 0.68 * night ** 4;
+    ctx.globalAlpha = field ? 0.57 - 0.29 * night : 1 - 0.68 * night ** 4;
     ctx.drawImage(wash, (width - span) / 2, 0, span, height);
     ctx.globalAlpha = 1;
 
@@ -267,8 +293,21 @@
 
     placeMoon() {
       const { lightX, lightY, strength } = this.lighting;
-      this.glow.style.transform = `translate(${lightX * this.radius}px, ${lightY * this.radius}px)`;
+      const vertical = this.pose?.verticalScale ?? 1;
+      this.glow.style.transform = `translate(${lightX * this.radius}px, ${lightY * this.radius * vertical}px)`;
       this.glow.style.opacity = String(Math.min(1, strength));
+      if (!this.scene) return;
+      const { height, radius, focal } = this.scene;
+      const y =
+        this.scene.y ?? Math.max(radius, height - focal * Math.tan(this.pose.apparentAltitude));
+      this.glow.style.top = y - 3.7 * radius + 'px';
+      this.disc.style.top = y - radius + 'px';
+      this.disc.style.transform = `scaleY(${vertical})`;
+      const field = this.surface?.horizonWindow(this.scene, this.lighting);
+      // The last atlas slice has no solar contribution in any direction.
+      if (field?.index === 14 && this.scene.dark) return;
+      this.scene.dark = field?.index === 14;
+      paintSky(this.sky, this.scene, field);
     }
 
     drawWater() {
@@ -282,6 +321,7 @@
         value = getComputedStyle(this).getPropertyValue('--' + name);
       }
       const v = parseFloat(value);
+      if (!Number.isFinite(v) && fallback === null) return null;
       return Math.min(high, Math.max(low, Number.isFinite(v) ? v : fallback));
     }
 
@@ -301,41 +341,41 @@
       const x =
         width *
         this.number('moon-x', width < total ? 0.64 : 0.715, radius / width, 1 - radius / width);
-      const y =
-        total *
-        this.number('moon-y', (height / total) * 0.57, radius / total, (height - radius) / total);
+      const y = this.number(
+        'moon-y',
+        this.surface ? null : (height / total) * 0.57,
+        radius / total,
+        (height - radius) / total,
+      );
       const night = this.number('dusk', 0.63);
       this.speed = this.number('speed', 0.5, 0, 3);
       this.sky.style.height = height + 'px';
       this.water.style.height = 'calc(100% - ' + height + 'px)';
-      const scene = {
+      this.radius = radius;
+      this.updateSky();
+      this.scene = {
         roll: this.lighting.roll,
+        focal: this.skyCamera?.focal,
         width,
         height,
         x,
-        y,
+        y: y === null ? null : y * total,
         radius,
         night,
         painted:
           (this.surface || this.image.naturalWidth > 0) &&
           (this.getAttribute('moon-style') !== 'relief' || !moon.naturalWidth),
       };
-      // The sky and wash stay on their canvas as the light moves.
-      this.radius = radius;
-      this.updateSky();
       this.glow.style.width = 7.4 * radius + 'px';
       this.glow.style.left = x - 3.7 * radius + 'px';
-      this.glow.style.top = y - 3.7 * radius + 'px';
       this.placeMoon();
-      this.disc.hidden = !scene.painted;
-      if (scene.painted) {
+      this.disc.hidden = !this.scene.painted;
+      if (this.scene.painted) {
         this.disc.style.width = 2 * radius + 'px';
         this.disc.style.left = x - radius + 'px';
-        this.disc.style.top = y - radius + 'px';
       }
-      paintSky(this.sky, scene);
-      this.tide ??= makeTide(this.water);
-      this.tide.resize(scene);
+      this.tide ??= makeTide(this.water, this.surface && this.sky);
+      this.tide.resize(this.scene);
       this.drawWater();
       this.sync();
     }
@@ -375,7 +415,7 @@
 
   // The original 820 × 724 cover has a 202 pt strip of water. Fit the
   // blue strokes to the page and the narrower band of glints to the moon.
-  function makeTide(canvas) {
+  function makeTide(canvas, sky) {
     const ctx = canvas.getContext('2d', { alpha: false });
     let w, h, pen, strokes, background, moonX;
     function resize({ width, x, night }) {
@@ -425,6 +465,14 @@
       ctx.globalAlpha = 1;
       ctx.fillStyle = background;
       ctx.fillRect(0, 0, w, h);
+      if (sky) {
+        // Mirror the local sky colour underneath the original pen strokes.
+        ctx.save();
+        ctx.scale(1, -1);
+        ctx.globalAlpha = 0.42;
+        ctx.drawImage(sky, 0, -h, w, h);
+        ctx.restore();
+      }
       ctx.fillStyle = '#aea99f';
       ctx.fillRect(0, 0, w, 0.55 * pen);
       for (const p of strokes) {

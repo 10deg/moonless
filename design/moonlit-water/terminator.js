@@ -1,5 +1,6 @@
 // The poetry index uses one lunar surface. Only the Sun and the observer move.
-// All directions here are in the Moon's body-fixed frame.
+// Trace the light in the Moon's body-fixed frame, then project it onto the
+// observer's horizon. Angles inside the renderer are in radians.
 function makeLunarSurface(canvas, map) {
   const rad = Math.PI / 180;
   const clamp = (x) => Math.max(0, Math.min(1, x));
@@ -14,7 +15,24 @@ function makeLunarSurface(canvas, map) {
   // distance and viewing geometry at each end with Tsukikage's irradiance.
   const earthPhase = (a) => (Math.sin(a) - a * Math.cos(a)) / Math.PI;
   function pose(view) {
+    const altitude = view.altitude * rad;
+    const sunAltitude = view.sunAltitude * rad;
+    const bearing = (view.sunAzimuth - view.moonAzimuth) * rad;
+    const phase = Math.acos(2 * view.illuminated - 1);
+    const separation = Math.acos(
+      Math.sin(altitude) * Math.sin(sunAltitude) +
+        Math.cos(altitude) * Math.cos(sunAltitude) * Math.cos(bearing),
+    );
     return {
+      altitude,
+      apparentAltitude: view.apparentAltitude * rad,
+      verticalScale: view.verticalScale,
+      // The small third angle of the observer–Moon–Sun triangle. Keep
+      // the finite distance correction when moving between two views.
+      parallax: Math.PI - phase - separation,
+      twilight: Math.max(-18 * rad, sunAltitude),
+      east: view.light[0],
+      south: view.light[1],
       lon: view.observer[0] * rad,
       lat: view.observer[1] * rad,
       sunLon: view.sun[0] * rad,
@@ -22,7 +40,7 @@ function makeLunarSurface(canvas, map) {
       roll: view.roll * rad,
       beam: view.transmission[0],
       highlight: view.transmission[1],
-      earth: view.earthshineRatio / earthPhase(Math.acos(2 * view.illuminated - 1)),
+      earth: view.earthshineRatio / earthPhase(phase),
     };
   }
 
@@ -38,6 +56,13 @@ function makeLunarSurface(canvas, map) {
       const t = (now - start) / duration;
       const p = t * t * (3 - 2 * t);
       return {
+        altitude: mix(from.altitude, to.altitude, p),
+        apparentAltitude: mix(from.apparentAltitude, to.apparentAltitude, p),
+        verticalScale: mix(from.verticalScale, to.verticalScale, p),
+        parallax: mix(from.parallax, to.parallax, p),
+        twilight: mix(from.twilight, to.twilight, p),
+        east: mix(from.east, to.east, p),
+        south: mix(from.south, to.south, p),
         lon: mix(from.lon, to.lon, p),
         lat: mix(from.lat, to.lat, p),
         sunLon: mix(from.sunLon, to.sunLon, p),
@@ -55,6 +80,28 @@ function makeLunarSurface(canvas, map) {
   const meanAngularRadius = (map.meanAngularDiameter * rad) / 2;
   function matchingFocal(radius) {
     return radius / Math.tan(meanAngularRadius);
+  }
+
+  // The Poems atlas is centred on the Sun. Project both screen edges into
+  // its azimuth columns at the same focal length used for the Moon and stars.
+  function horizonWindow({ x, width, height, focal }, light) {
+    const degrees = 1 / rad;
+    const left = Math.atan(-x / focal);
+    const right = Math.atan((width - x) / focal);
+    const top = Math.atan(height / focal) * degrees;
+    // In transit, a change of camera roll can sweep the Sun over the horizon.
+    // Limit the exposure to the two night views to avoid a daylight flash.
+    const depression = -Math.min(light.sunAltitude, light.twilight) * degrees;
+    const az = light.relativeAzimuth;
+    return {
+      index: Math.max(0, Math.min(14, depression - 4)),
+      offset: (left - az) * degrees,
+      span: (right - left) * degrees,
+      elevation: Math.min(4, top),
+      // The horizontal component determines the falloff away from the Sun.
+      // No warm side-lighting at night or when facing the antisolar sky.
+      side: Math.sin(az) * Math.max(0, Math.cos(az)) * clamp((18 - depression) / 5),
+    };
   }
 
   // Undo the compact packing in phases.py once. The stereographic chart
@@ -143,9 +190,10 @@ function makeLunarSurface(canvas, map) {
     const a = phase / rad;
     const weight = clamp(1 + a * (-0.019 + a * (0.000242 - a * 0.00000146)));
     const exposure =
-      25 -
-      7 * clamp((fraction - 0.17) / 0.33) -
-      2 * clamp((fraction - 0.5) / 0.2) -
+      40 +
+      100 * clamp((0.17 - fraction) / 0.13) -
+      19 * clamp((fraction - 0.17) / 0.33) -
+      5 * clamp((fraction - 0.5) / 0.2) -
       4 * clamp((fraction - 0.8) / 0.2);
     let flux = 0,
       mx = 0,
@@ -236,12 +284,29 @@ function makeLunarSurface(canvas, map) {
       ctx.fill(rim);
       ctx.restore();
     });
+    // Rotate the bright limb's tangent (right, up) and the line of sight
+    // into a local horizontal frame. Positive relative azimuth is right.
+    // This also works when the Sun passes behind us during a phase change.
+    const separation = Math.PI - phase - state.parallax;
+    const across = Math.sin(separation) * Math.sin(angle);
+    const upward = Math.sin(separation) * Math.cos(angle);
+    const forward = Math.cos(separation);
+    const sinH = Math.sin(state.altitude);
+    const cosH = Math.cos(state.altitude);
+    const along = forward * cosH - upward * sinH;
+    const height = forward * sinH + upward * cosH;
+    // At a few cells wide, individual ridges can jerk the reflection about.
+    // Give the 1440 px ray-traced centroid more weight as the crescent thins.
+    const reference = clamp((12 - side * fraction) / 10);
     return {
       roll,
-      lightX: flux ? mx / flux : 0,
-      lightY: flux ? my / flux : 0,
+      relativeAzimuth: Math.atan2(across, along),
+      sunAltitude: Math.atan2(height, Math.hypot(across, along)),
+      twilight: state.twilight,
+      lightX: mix(flux ? mx / flux : 0, state.east * c - state.south * s, reference),
+      lightY: mix(flux ? my / flux : 0, state.east * s + state.south * c, reference),
       strength: Math.sqrt(fraction / 0.71),
     };
   }
-  return { pose, travel, draw, matchingFocal };
+  return { pose, travel, draw, matchingFocal, horizonWindow };
 }

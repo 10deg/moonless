@@ -88,6 +88,69 @@ test('the illustrated Moon subtends its mean angular diameter across layouts', (
   }
 });
 
+test('each night view puts the bright limb on the great circle towards the Sun', () => {
+  const { pose, draw, matchingFocal } = globe();
+  const rad = Math.PI / 180;
+  for (const [key, view] of Object.entries(views)) {
+    const state = pose(view);
+    const light = draw(state);
+    const moon = view.altitude * rad;
+    const sun = view.sunAltitude * rad;
+    const delta = (view.sunAzimuth - view.moonAzimuth) * rad;
+    assert.ok(view.altitude > view.angularDiameter / 2 && sun < 0, key);
+    assert.ok(state.apparentAltitude > moon && state.verticalScale < 1, key);
+    // The refracted Moon floats about two mean diameters above the water.
+    const gap = matchingFocal(50) * Math.tan(state.apparentAltitude);
+    assert.ok(gap > 200 && gap < 210, key);
+    const right = Math.cos(sun) * Math.sin(delta);
+    const up = Math.cos(moon) * Math.sin(sun) - Math.sin(moon) * Math.cos(sun) * Math.cos(delta);
+    const angle = (view.brightLimb + view.roll) * rad;
+    assert.ok(Math.cos(angle - Math.atan2(right, up)) > Math.cos(0.01 * rad), key);
+    assert.ok(Math.abs(light.sunAltitude - sun) < 0.01 * rad, key);
+    assert.ok(Math.cos(light.relativeAzimuth - delta) > Math.cos(0.01 * rad), key);
+  }
+});
+
+test('the low sky follows the solar bearing on phones and desktops', async () => {
+  const { pose, draw, matchingFocal, horizonWindow } = globe();
+  const atlas = readFileSync(new URL('../design/moonlit-water/horizon.webp', import.meta.url));
+  const { data, info } = await sharp(atlas)
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  for (const [width, height, x, radius] of [
+    [390, 280, 133, 32],
+    [1440, 490, 1030, 51],
+  ]) {
+    const scene = { width, height, x, focal: matchingFocal(radius) };
+    for (const [key, view] of Object.entries(views)) {
+      if (key.endsWith('/new')) continue;
+      const light = draw(pose(view));
+      const field = horizonWindow(scene, light);
+      const start = (info.width - 1) / 2 + field.offset;
+      const end = start + field.span;
+      assert.ok(start >= 0 && end < info.width, key);
+      // Inspect the actual atlas half a degree above the sea.
+      const row = (Math.round(field.index) + 1) * (info.height / 15) - 5;
+      const pixel = (x, channel) => data[(row * info.width + Math.round(x)) * 3 + channel];
+      if (key.endsWith('crescent')) {
+        const waxing = key.endsWith('waxing-crescent');
+        const direction = waxing === key.startsWith('north/') ? 1 : -1;
+        assert.equal(view.moonAzimuth > 180, waxing, key);
+        assert.ok(view.illuminated < 0.06 && light.lightY > 0, key);
+        assert.equal(Math.sign(light.lightX), direction, key);
+        assert.equal(Math.sign(field.side), direction, key);
+        assert.ok(direction * (pixel(end, 0) - pixel(start, 0)) > 0, key);
+      } else {
+        assert.ok(field.side === 0, key);
+        assert.ok(pixel(start, 2) > pixel(start, 0), key);
+        if (key.endsWith('/full')) assert.ok(Math.cos(light.relativeAzimuth) < -0.99, key);
+        else assert.equal(field.index, 14, key);
+      }
+    }
+  }
+});
+
 test('phase and hemisphere transitions keep the same star camera until layout changes', () => {
   let Water;
   runInNewContext(read('moonlit-water.js'), {

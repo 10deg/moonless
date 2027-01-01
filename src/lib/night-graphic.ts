@@ -9,10 +9,8 @@ import {
 import { phasePath } from './moon-phase.ts';
 import { mapURL, shotPoints } from './lunar-places.ts';
 
-// Orthographic projection with lunar north up. Rotate the illuminated limb to
-// face the projected Sun, and break coastline paths at the visible limb.
-function locator(catalogue: Catalogue, sample: SkySample, shot?: Shot) {
-  const [, , , , illumination, lon0, lat0, sunLon, sunLat] = sample;
+// Orthographic projection with lunar north up. Break coastlines at the limb.
+export function lunarProjection(rings: Catalogue['maria'], lon0: number, lat0: number) {
   const cos = Math.cos(lat0 * rad),
     sin = Math.sin(lat0 * rad);
   function project(lon: number, lat: number) {
@@ -26,9 +24,7 @@ function locator(catalogue: Catalogue, sample: SkySample, shot?: Shot) {
       visible: meridian * cos + pole * sin > 0,
     };
   }
-  const sun = project(sunLon, sunLat);
-  const rotate = Math.atan2(sun.y, sun.x) / rad;
-  const maria = catalogue.maria
+  const maria = rings
     .map((ring) => {
       let curve = '',
         previous = false,
@@ -44,6 +40,14 @@ function locator(catalogue: Catalogue, sample: SkySample, shot?: Shot) {
       return curve ? `<path d="${curve}" fill="${closed ? '#455b74' : 'none'}"/>` : '';
     })
     .join('');
+  return { project, maria };
+}
+
+function locator(catalogue: Catalogue, sample: SkySample, shot?: Shot) {
+  const [, , , , illumination, lon0, lat0, sunLon, sunLat] = sample;
+  const { project, maria } = lunarProjection(catalogue.maria, lon0, lat0);
+  const sun = project(sunLon, sunLat);
+  const rotate = Math.atan2(sun.y, sun.x) / rad;
   const points = (shot ? shotPoints(shot) : []).map((p) => ({ ...p, ...project(p.lon, p.lat) }));
   const visible = points.filter((p) => p.visible);
   const main = visible[0] ?? points[0];

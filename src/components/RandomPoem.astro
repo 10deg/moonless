@@ -1,0 +1,120 @@
+---
+import { t } from '../i18n';
+
+interface Props {
+  current?: string;
+}
+---
+
+<button
+  type="button"
+  class="random-poem"
+  data-current={Astro.props.current}
+  aria-label={t('blog.random')}
+  data-pagefind-ignore
+>
+  <svg
+    aria-hidden="true"
+    width="23"
+    height="23"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <path d="M4 9a8.5 8.5 0 0 1 14.3-2.7L21 9m0-5v5h-5" />
+    <path d="M20 15a8.5 8.5 0 0 1-14.3 2.7L3 15m0 5v-5h5" />
+  </svg>
+</button>
+
+<script>
+  import { navigate } from 'astro:transitions/client';
+  import { withBase } from '../lib/url';
+  import { readMoonView, saveMoonView } from '../lib/blog-moon';
+  import { chooseReading } from '../lib/poem-selection';
+
+  let previous: string | undefined = history.state?.poem;
+
+  function showPoem(page: Document, returning: boolean) {
+    const host = page.getElementById('poem-choice');
+    if (!host) return;
+    const poems = new Map(
+      Array.from(host.querySelectorAll('template'), (item) => [item.dataset.poem!, item.content]),
+    );
+    const { hemisphere, phase } = readMoonView();
+    // The outgoing permalink may be the first page visited in this tab.
+    const current =
+      document.querySelector<HTMLElement>('.random-poem')?.dataset.current || previous;
+    const reading = chooseReading(
+      [...poems.keys()],
+      current,
+      current ? phase : undefined,
+      returning ? history.state : undefined,
+    );
+    if (!reading) return;
+    host.replaceWith(poems.get(reading.poem)!);
+    saveMoonView(hemisphere + '/' + reading.poemPhase);
+
+    // The router creates a new history entry after swapping the document.
+    const remember = () => {
+      previous = reading.poem;
+      history.replaceState({ ...history.state, ...reading }, '');
+    };
+    if (page === document) remember();
+    else document.addEventListener('astro:after-swap', remember, { once: true });
+  }
+
+  document.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('button.random-poem')) {
+      void navigate(withBase('/poems/'));
+    }
+  });
+
+  const [navigation] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  showPoem(document, navigation?.type === 'back_forward');
+  // Choose before Astro restores the scroll position of a long poem.
+  document.addEventListener('astro:before-swap', (event) => {
+    showPoem(event.newDocument, event.navigationType === 'traverse');
+  });
+</script>
+
+<style>
+  :global(.site-footer:has(.random-poem)) {
+    position: static;
+  }
+  .random-poem {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    min-height: var(--footer-height);
+    margin-inline-start: -0.5rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    border-radius: 50%;
+    color: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .random-poem:is(:hover, :focus-visible) {
+    color: var(--color-accent-hover);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    svg {
+      transition: transform 220ms ease;
+    }
+    .random-poem:hover svg {
+      transform: rotate(30deg);
+    }
+    .random-poem:active svg {
+      transform: rotate(120deg);
+    }
+  }
+  @media (scripting: none) {
+    .random-poem {
+      display: none;
+    }
+  }
+</style>
