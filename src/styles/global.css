@@ -353,7 +353,6 @@ pre code {
 
 .quiet-links a,
 .reading .entry-meta a,
-.article-toc a,
 .prose a {
   text-decoration: underline;
   text-decoration-color: var(--color-line-strong);
@@ -400,25 +399,6 @@ pre code {
   width: 100%;
   height: auto;
   margin-top: 0.75rem;
-}
-
-.article-toc {
-  margin-bottom: 1.5rem;
-  color: var(--color-muted);
-  font-size: 0.875rem;
-}
-
-.article-toc summary {
-  width: fit-content;
-  cursor: pointer;
-}
-
-.article-toc nav {
-  display: grid;
-  justify-items: start;
-  gap: 0.4rem;
-  margin-top: 0.5rem;
-  padding-inline-start: 1rem;
 }
 
 .post-nav-section {
@@ -573,19 +553,8 @@ pre code {
   }
 }
 
-/* Allow the links to share the space left by the wordmark and sky controls. */
-@media (orientation: portrait) and (min-height: 480px) and (max-height: 535px) {
-  .site-nav {
-    max-height: calc(100svh - 2 * var(--edge) - 13rem);
-  }
-  .site-nav a {
-    height: 44px;
-    min-height: 2rem;
-  }
-}
-
 /* On short landscape screens, keep the sky controls reachable beside the links. */
-@media (orientation: landscape) and (max-height: 535px) and (max-width: 960px) {
+@media (orientation: landscape) and (max-height: 535px) and (600px < width <= 960px) {
   :root {
     --edge: clamp(0.5rem, (100svh - 300px) / 2, 1.25rem);
     --rail-edge: max(1.25rem, env(safe-area-inset-right));
@@ -620,9 +589,9 @@ pre code {
   }
 }
 
-/* Keep calendars, photo stories, verse and project diagrams full-width on phones. */
-@media (max-width: 600px) {
-  body:has(moon-calendar, lunar-viewer, .lunar-album, .reading.poem, work-flow) {
+/* Keep the same two-row header across the site on portrait phones and narrow screens. */
+@media (max-width: 600px), (max-width: 700px) and (orientation: portrait) {
+  body {
     --page-pad: clamp(0.7rem, 4vw, 1.25rem);
     --rail-edge: max(var(--page-pad), env(safe-area-inset-right));
     --edge: max(0.65rem, env(safe-area-inset-top));

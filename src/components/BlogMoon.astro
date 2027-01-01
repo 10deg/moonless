@@ -6,19 +6,6 @@ import { defaultPhase } from '../lib/blog-moon';
 <div class="blog-shore" aria-hidden="true" transition:persist="blog-shore">
   <moonlit-water moon-view={`south/${defaultPhase}`}></moonlit-water>
 </div>
-<script>
-  import { readMoonView } from '../lib/blog-moon';
-
-  // Restore the same view on direct visits and when returning to the poetry section.
-  function restoreMoon() {
-    const water = document.querySelector('moonlit-water');
-    if (!water) return;
-    const { hemisphere, phase } = readMoonView();
-    water.setAttribute('moon-view', hemisphere + '/' + phase);
-  }
-  restoreMoon();
-  document.addEventListener('astro:after-swap', restoreMoon);
-</script>
 <script is:inline src={withBase('/moonlit-water.js')} defer></script>
 
 <style>

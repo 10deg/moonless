@@ -2,7 +2,6 @@
 import { render, type CollectionEntry } from 'astro:content';
 import { Image } from 'astro:assets';
 import { withBase } from '../lib/url';
-import { t } from '../i18n';
 
 interface Props {
   entry: CollectionEntry<'blog'>;
@@ -11,8 +10,7 @@ interface Props {
 
 const { entry, featured = false } = Astro.props;
 const permalink = withBase(`/blog/${entry.id}/`);
-const { Content, headings } = await render(entry);
-const contents = headings.filter((heading) => heading.depth === 2);
+const { Content } = await render(entry);
 ---
 
 <article class="section reading poem" data-pagefind-body={featured ? undefined : ''}>
@@ -35,22 +33,11 @@ const contents = headings.filter((heading) => heading.depth === 2);
     )}
   </header>
 
-  {contents.length > 1 && (
-    <details class="article-toc" data-pagefind-ignore>
-      <summary>{t('post.contentsEyebrow')}</summary>
-      <nav aria-label={t('post.tocLabel')}>
-        {contents.map((heading) => (
-          <a href={`${featured ? permalink : ''}#${heading.slug}`}>{heading.text}</a>
-        ))}
-      </nav>
-    </details>
-  )}
   <div class="prose" lang={entry.data.lang}>
     <Content />
   </div>
-  {(entry.data.location || entry.data.tags.length > 0) && (
+  {entry.data.tags.length > 0 && (
     <footer class="entry-meta reading-meta">
-      {entry.data.location && <span>{entry.data.location}</span>}
       {entry.data.tags.map((tag: string) => (
         <a href={withBase(`/blog/tags/${tag}/`)}>{tag}</a>
       ))}

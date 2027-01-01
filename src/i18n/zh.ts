@@ -52,8 +52,6 @@ export const zh: UIStrings = {
   'tag.allPosts': '全部',
 
   'post.readingTime': '{minutes} 分钟',
-  'post.tocLabel': '诗歌目录',
-  'post.contentsEyebrow': '目录',
   'post.adjacentLabel': '相邻诗歌',
   'post.previous': '上一首',
   'post.next': '下一首',

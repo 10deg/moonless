@@ -72,8 +72,6 @@ export const en = {
 
   // Poem
   'post.readingTime': '{minutes} min read',
-  'post.tocLabel': 'Table of contents',
-  'post.contentsEyebrow': 'Contents',
   'post.adjacentLabel': 'Adjacent poems',
   'post.previous': 'Previous',
   'post.next': 'Next',

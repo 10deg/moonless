@@ -561,7 +561,9 @@ export function createSky(
     label.querySelector('[lang="la"]')!.textContent = names[id].latin;
     label.style.opacity = '0';
     labels.append(label);
-    const right = document.querySelector('.site-header')?.getBoundingClientRect().left ?? width;
+    // Only a side rail takes space away from the right of the star field.
+    const header = document.querySelector('.site-header')?.getBoundingClientRect();
+    const right = header && header.left > width / 2 ? header.left : width;
     const size = label.getBoundingClientRect();
     const position = labelPosition(
       field.segments,

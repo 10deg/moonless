@@ -28,7 +28,8 @@ const posts = await getPublishedPosts();
     <p class="archive-empty">{t('blog.empty')}</p>
   )}
   <script>
-    import { choosePoem } from '../../lib/poem-selection';
+    import { readMoonView, saveMoonView } from '../../lib/blog-moon';
+    import { chooseReading } from '../../lib/poem-selection';
 
     let previous: string | undefined = history.state?.poem;
 
@@ -38,18 +39,21 @@ const posts = await getPublishedPosts();
       const poems = new Map(
         Array.from(host.querySelectorAll('template'), (item) => [item.dataset.poem!, item.content]),
       );
-      const id = choosePoem(
+      const { hemisphere, phase } = readMoonView();
+      const reading = chooseReading(
         [...poems.keys()],
         previous,
-        returning ? history.state?.poem : undefined,
+        previous ? phase : undefined,
+        returning ? history.state : undefined,
       );
-      if (!id) return;
-      host.replaceWith(poems.get(id)!);
+      if (!reading) return;
+      host.replaceWith(poems.get(reading.poem)!);
+      saveMoonView(hemisphere + '/' + reading.poemPhase);
 
       // The router creates a new history entry after swapping the document.
       const remember = () => {
-        previous = id;
-        history.replaceState({ ...history.state, poem: id }, '');
+        previous = reading.poem;
+        history.replaceState({ ...history.state, ...reading }, '');
       };
       if (page === document) remember();
       else document.addEventListener('astro:after-swap', remember, { once: true });

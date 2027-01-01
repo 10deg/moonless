@@ -54,7 +54,6 @@ const blog = defineCollection({
       order: z.number().int().optional(),
       tags: z.array(z.string()).default([]),
       byline: z.string().optional(),
-      location: z.string().optional(),
       lang: z.string().optional(),
       description: z.string(),
       draft: z.boolean().default(false),

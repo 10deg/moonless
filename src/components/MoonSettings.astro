@@ -63,11 +63,9 @@ const icon = 'dome';
       this.hemisphere.addEventListener('click', this.flipHemisphere);
       panel.addEventListener('toggle', this.onToggle);
       window.addEventListener('themechange', this.onThemeChange);
-      const { hemisphere, phase } = readMoonView();
-      this.setHemisphere(hemisphere);
-      for (const input of this.querySelectorAll('input')) {
-        if (input.value === phase) input.checked = true;
-      }
+      // The first draw and Astro's transfer of the persisted shore can follow connection.
+      document.addEventListener('astro:page-load', this.restoreView);
+      this.restoreView();
     }
 
     disconnectedCallback() {
@@ -75,7 +73,15 @@ const icon = 'dome';
       this.hemisphere.removeEventListener('click', this.flipHemisphere);
       this.querySelector('#moon-options')?.removeEventListener('toggle', this.onToggle);
       window.removeEventListener('themechange', this.onThemeChange);
+      document.removeEventListener('astro:page-load', this.restoreView);
     }
+
+    restoreView = () => {
+      const { hemisphere, phase } = readMoonView();
+      this.setHemisphere(hemisphere);
+      this.querySelector<HTMLInputElement>(`input[value="${phase}"]`)!.checked = true;
+      document.querySelector('moonlit-water')?.setAttribute('moon-view', hemisphere + '/' + phase);
+    };
 
     onThemeChange = () => {
       if (document.documentElement.dataset.theme === 'rain') {
@@ -119,6 +125,9 @@ const icon = 'dome';
       const view = this.hemisphere.value + '/' + phase;
       document.querySelector('moonlit-water')?.setAttribute('moon-view', view);
       saveMoonView(view);
+      if (history.state?.poem) {
+        history.replaceState({ ...history.state, poemPhase: phase }, '');
+      }
     };
   }
   customElements.define('moon-settings', MoonSettings);
@@ -226,16 +235,16 @@ const icon = 'dome';
   label:has(:focus-visible) {
     outline: 1px solid var(--color-accent);
   }
-  /* On phones the poem's other tools move into the top navigation. */
-  @media (max-width: 600px) {
-    :global(body:has(.reading.poem)) moon-settings {
+  /* Keep the moon control beside the shore when the other tools move to the header. */
+  @media (max-width: 600px), (max-width: 700px) and (orientation: portrait) {
+    moon-settings {
       --rail-edge: env(safe-area-inset-right, 0px);
       position: fixed;
       right: var(--rail-edge);
       bottom: max(var(--edge), env(safe-area-inset-bottom));
       z-index: 1;
     }
-    :global(html[data-theme='stars'] main:has(.reading.poem)) {
+    :global(html[data-theme='stars'] main:has(.blog-shore)) {
       padding-inline-end: calc(44px + env(safe-area-inset-right, 0px) - var(--rail-edge));
     }
   }

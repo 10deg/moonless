@@ -476,7 +476,9 @@ const layout = branchLayout(rows);
   @media (max-height: 800px) {
     :global(body):has(.works) {
       --footer-height: 0px;
-      --edge: min(2.75svh, 1.5rem);
+      @media (min-width: 701px), (orientation: landscape) {
+        --edge: min(2.75svh, 1.5rem);
+      }
     }
   }
   @media (orientation: landscape) and (max-height: 535px) {

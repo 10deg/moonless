@@ -9,7 +9,6 @@ draft: false
 # 可选。诗歌按 order 从小到大排列，未填写的排在后面。
 # tags: [诗集名]
 # order: 1
-# location: 上海
 # heroImage: ./cover.jpg
 ---
 
