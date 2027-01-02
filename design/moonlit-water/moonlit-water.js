@@ -198,20 +198,25 @@
           background:var(--moon-edge, #05070f);
           -webkit-mask-image:var(--fade); mask-image:var(--fade);
         }
-      </style><canvas class="sky"></canvas><div class="glow"></div><div class="disc" hidden></div><canvas class="water"></canvas>`;
+      </style>
+      <canvas class="sky" aria-hidden="true"></canvas>
+      <div class="glow"></div>
+      <div class="disc" hidden><slot></slot></div>
+      <canvas class="water" aria-hidden="true"></canvas>`;
       this.sky = root.querySelector('.sky');
       this.water = root.querySelector('.water');
       this.glow = root.querySelector('.glow');
       this.disc = root.querySelector('.disc');
       if (typeof moonlitTerrain !== 'undefined') {
         const canvas = document.createElement('canvas');
-        this.disc.append(canvas);
+        canvas.setAttribute('aria-hidden', 'true');
+        this.disc.prepend(canvas);
         this.surface = makeLunarSurface(canvas, moonlitTerrain);
       } else {
         this.image = new Image();
         this.image.alt = '';
         this.image.src = artwork;
-        this.disc.append(this.image);
+        this.disc.prepend(this.image);
         this.lighting = lighting(moonlitView);
       }
       this.visible = false;
@@ -226,7 +231,6 @@
     }
 
     connectedCallback() {
-      this.setAttribute('aria-hidden', 'true');
       this.size.observe(this);
       this.visibility.observe(this);
       document.addEventListener('visibilitychange', this.sync);

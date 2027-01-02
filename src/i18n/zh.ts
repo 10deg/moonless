@@ -29,6 +29,7 @@ export const zh: UIStrings = {
   'sky.length': '雨丝长度',
   'sky.shuffle': '随机天区',
   'moon.settings': '月相设置',
+  'moon.random': '随机切换月相',
   'moon.phase': '月相',
   'moon.toNorth': '当前为南半球，切换至北半球',
   'moon.toSouth': '当前为北半球，切换至南半球',

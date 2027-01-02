@@ -43,6 +43,7 @@ export const en = {
   'sky.length': 'Streak length',
   'sky.shuffle': 'Random sky',
   'moon.settings': 'Moon settings',
+  'moon.random': 'Shuffle moon phase',
   'moon.phase': 'Moon phase',
   'moon.toNorth': 'Southern hemisphere · Switch to northern hemisphere',
   'moon.toSouth': 'Northern hemisphere · Switch to southern hemisphere',

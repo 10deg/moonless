@@ -1,5 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
+import BlogMoon from '../../components/BlogMoon.astro';
+import MoonSettings from '../../components/MoonSettings.astro';
 import WorkCover from '../../components/WorkCover.astro';
 import WorkLinks from '../../components/WorkLinks.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -13,6 +15,8 @@ const layout = branchLayout(rows);
 ---
 
 <BaseLayout title={t('works.title')}>
+  <MoonSettings slot="rail-tools" random />
+  <BlogMoon projectLink />
   <section class="section works" aria-labelledby="works-title">
     <h1 class="visually-hidden" id="works-title">
       {t('works.title')}
@@ -247,6 +251,13 @@ const layout = branchLayout(rows);
   .works {
     max-width: 46rem;
     margin-block: auto;
+    z-index: 0;
+    /* Let clicks through the gaps in the graph reach the moon. */
+    pointer-events: none;
+  }
+  .works :global(a:not(.project-link)),
+  .project-link > * {
+    pointer-events: auto;
   }
   work-flow {
     display: block;

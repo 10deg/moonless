@@ -37,8 +37,20 @@ test('the archive and individual poem menus share one saved moon view', (t) => {
   preferences.set(key, 'north/new/true');
   assert.deepEqual(readMoonView(), { hemisphere: 'north', phase: 'waxing-gibbous' });
   assert.equal(preferences.get(key), 'north/waxing-gibbous');
+  const poem = readMoonView();
+  for (const last of menuPhases) {
+    saveMoonView('south/' + last, 'works');
+    const next = readMoonView('works', true);
+    assert.notEqual(next.phase, last);
+    assert.ok(menuPhases.includes(next.phase));
+    assert.equal(next.hemisphere, 'south');
+    assert.deepEqual(readMoonView('works'), next);
+    assert.deepEqual(readMoonView(), poem);
+  }
   delete globalThis.localStorage;
   saveMoonView('south/last-quarter');
+  saveMoonView('north/full', 'works');
+  assert.equal(readMoonView('works', true).hemisphere, 'north');
   assert.deepEqual(readMoonView(), { hemisphere: 'south', phase: 'last-quarter' });
 });
 

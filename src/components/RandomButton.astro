@@ -1,0 +1,87 @@
+---
+import { t } from '../i18n';
+
+interface Props {
+  kind: 'poem' | 'moon';
+  current?: string;
+}
+
+const { kind } = Astro.props;
+---
+
+<button
+  type="button"
+  class:list={['random-button', `random-${kind}`]}
+  data-current={Astro.props.current}
+  aria-label={kind === 'poem' ? t('blog.random') : t('moon.random')}
+  data-pagefind-ignore
+>
+  <svg
+    aria-hidden="true"
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <path d="M4 9a8.5 8.5 0 0 1 14.3-2.7L21 9m0-5v5h-5" />
+    <path d="M20 15a8.5 8.5 0 0 1-14.3 2.7L3 15m0 5v-5h5" />
+  </svg>
+</button>
+
+<style>
+  .random-button {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    border-radius: 50%;
+    color: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .random-button:is(:hover, :focus-visible) {
+    color: var(--color-accent-hover);
+  }
+  /* With the navigation across the top, keep the arrows at the end of the poem. */
+  @media (max-width: 600px), (max-width: 700px) and (orientation: portrait) {
+    :global(body:has(.random-poem)) {
+      position: relative;
+    }
+    .random-moon {
+      position: fixed;
+      bottom: max(var(--edge), env(safe-area-inset-bottom));
+      left: max(0px, env(safe-area-inset-left));
+      z-index: 1;
+    }
+    .random-poem {
+      position: absolute;
+      bottom: var(--edge);
+      left: -0.5rem;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    svg {
+      transition: transform 220ms ease;
+    }
+    .random-button:hover svg {
+      transform: rotate(30deg);
+    }
+    .random-button:active svg {
+      transform: rotate(120deg);
+    }
+  }
+  @media (scripting: none) {
+    .random-button {
+      display: none;
+    }
+  }
+</style>

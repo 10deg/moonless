@@ -3,11 +3,16 @@ import { t } from '../i18n';
 import { withBase } from '../lib/url';
 import { defaultPhase, phases } from '../lib/blog-moon';
 import { hemisphereIcon } from '../../design/moonlit-water/hemispheres.mjs';
+import RandomButton from './RandomButton.astro';
+
+interface Props {
+  random?: boolean;
+}
 
 const icon = 'dome';
 ---
 
-<moon-settings data-pagefind-ignore data-base={withBase('/moon-phases/')}>
+<moon-settings data-pagefind-ignore data-random={Astro.props.random}>
   <button
     type="button"
     class="moon-trigger"
@@ -31,8 +36,13 @@ const icon = 'dome';
       <span class="north" set:html={hemisphereIcon(icon, 'north')} />
       <span class="south" set:html={hemisphereIcon(icon, 'south')} />
     </button>
-    <div class="phases" role="radiogroup" aria-label={t('moon.phase')}>
-      {phases.map((phase) => (
+    <div
+      class="phases"
+      role="radiogroup"
+      aria-label={t('moon.phase')}
+      style={`--count:${phases.length}`}
+    >
+      {phases.map((phase, index) => (
         <label>
           <input
             type="radio"
@@ -42,17 +52,31 @@ const icon = 'dome';
             checked={phase === defaultPhase}
             autocomplete="off"
           />
-          <img data-phase={phase} width="27" height="27" alt="" />
+          <img
+            src={withBase('/moon-phases.webp')}
+            style={`--index:${index}`}
+            data-phase={phase}
+            width="27"
+            height="27"
+            alt=""
+          />
         </label>
       ))}
     </div>
   </div>
+  {Astro.props.random && <RandomButton kind="moon" />}
 </moon-settings>
 
 <script>
   import { readMoonView, saveMoonView } from '../lib/blog-moon';
 
   class MoonSettings extends HTMLElement {
+    private initialized = false;
+
+    get section() {
+      return this.hasAttribute('data-random') ? 'works' : 'blog';
+    }
+
     get hemisphere() {
       return this.querySelector<HTMLButtonElement>('button[name="hemisphere"]')!;
     }
@@ -61,6 +85,7 @@ const icon = 'dome';
       const panel = this.querySelector<HTMLElement>('#moon-options')!;
       this.addEventListener('change', this.selectView);
       this.hemisphere.addEventListener('click', this.flipHemisphere);
+      this.querySelector('.random-moon')?.addEventListener('click', this.shuffle);
       panel.addEventListener('toggle', this.onToggle);
       window.addEventListener('themechange', this.onThemeChange);
       // The first draw and Astro's transfer of the persisted shore can follow connection.
@@ -71,17 +96,26 @@ const icon = 'dome';
     disconnectedCallback() {
       this.removeEventListener('change', this.selectView);
       this.hemisphere.removeEventListener('click', this.flipHemisphere);
+      this.querySelector('.random-moon')?.removeEventListener('click', this.shuffle);
       this.querySelector('#moon-options')?.removeEventListener('toggle', this.onToggle);
       window.removeEventListener('themechange', this.onThemeChange);
       document.removeEventListener('astro:page-load', this.restoreView);
     }
 
     restoreView = () => {
-      const { hemisphere, phase } = readMoonView();
+      // Connection and astro:page-load can both run on entry. Draw only once.
+      this.showView(this.section === 'works' && !this.initialized);
+      this.initialized = true;
+    };
+
+    shuffle = () => this.showView(true);
+
+    showView(shuffle: boolean) {
+      const { hemisphere, phase } = readMoonView(this.section, shuffle);
       this.setHemisphere(hemisphere);
       this.querySelector<HTMLInputElement>(`input[value="${phase}"]`)!.checked = true;
       document.querySelector('moonlit-water')?.setAttribute('moon-view', hemisphere + '/' + phase);
-    };
+    }
 
     onThemeChange = () => {
       if (document.documentElement.dataset.theme === 'rain') {
@@ -91,10 +125,9 @@ const icon = 'dome';
 
     onToggle = () => {
       if (!this.querySelector(':popover-open')) return;
-      this.loadPreviews();
       // On phones the illustration sits below the last entry or stanza.
       if (matchMedia('(max-width: 700px)').matches) {
-        document.querySelector('.blog-shore')?.scrollIntoView({
+        document.querySelector('.poem-shore')?.scrollIntoView({
           block: 'nearest',
           behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
         });
@@ -109,23 +142,15 @@ const icon = 'dome';
 
     flipHemisphere = () => {
       this.setHemisphere(this.hemisphere.value === 'south' ? 'north' : 'south');
-      this.loadPreviews();
       this.selectView();
     };
-
-    loadPreviews() {
-      const prefix = this.dataset.base + this.hemisphere.value + '/';
-      for (const img of this.querySelectorAll('img')) {
-        img.src = prefix + img.dataset.phase + '.svg';
-      }
-    }
 
     selectView = () => {
       const phase = this.querySelector<HTMLInputElement>('input[name="phase"]:checked')!.value;
       const view = this.hemisphere.value + '/' + phase;
       document.querySelector('moonlit-water')?.setAttribute('moon-view', view);
-      saveMoonView(view);
-      if (history.state?.poem) {
+      saveMoonView(view, this.section);
+      if (this.section === 'blog' && history.state?.poem) {
         history.replaceState({ ...history.state, poemPhase: phase }, '');
       }
     };
@@ -187,6 +212,10 @@ const icon = 'dome';
   }
   .phases {
     display: contents;
+    --offset: 0;
+  }
+  button[value='south'] ~ .phases {
+    --offset: var(--count);
   }
   button[name='hemisphere'] {
     width: 100%;
@@ -217,6 +246,10 @@ const icon = 'dome';
     cursor: pointer;
   }
   img {
+    /* The browser can fetch the shared strip before the popover opens. */
+    object-fit: cover;
+    object-position: calc((var(--index) + var(--offset)) * 100% / (2 * var(--count) - 1)) 50%;
+    pointer-events: none;
     border-radius: 50%;
     background: var(--color-soft);
     box-shadow: inset 0 0 0 1px var(--color-line);
@@ -248,6 +281,10 @@ const icon = 'dome';
   }
   /* Match the trigger even where CSS anchor positioning isn't available. */
   @media (min-width: 701px), (min-width: 601px) and (orientation: landscape) {
+    moon-settings[data-random] {
+      display: contents;
+    }
+    moon-settings[data-random] #moon-options,
     moon-settings:has(+ :global(.random-poem)) #moon-options {
       --bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 48px);
     }
@@ -261,7 +298,7 @@ const icon = 'dome';
       bottom: max(var(--edge), env(safe-area-inset-bottom));
       z-index: 1;
     }
-    :global(html[data-theme='stars'] main:has(.blog-shore)) {
+    :global(html[data-theme='stars'] main:has(.poem-shore)) {
       padding-inline-end: calc(44px + env(safe-area-inset-right, 0px) - var(--rail-edge));
     }
   }
@@ -273,13 +310,18 @@ const icon = 'dome';
       width: clamp(5rem, 22%, 6.5rem);
       padding: 0.1875rem;
     }
+    /* The Works moon is directly above the trigger. Open to its left. */
+    moon-settings[data-random] #moon-options {
+      --bottom: max(var(--edge), env(safe-area-inset-bottom));
+      right: max(calc(var(--trigger-left) + 0.5rem), 23vw);
+    }
   }
   /* Tighten the gaps before switching the four tools to a separate column. */
   @media (min-width: 701px) and (700px < height <= 800px) {
-    :global(.site-header:has(.random-poem)) {
+    :global(.site-header:has(.random-button)) {
       gap: 0.25rem;
     }
-    :global(.site-header:has(.random-poem) .site-nav) {
+    :global(.site-header:has(.random-button) .site-nav) {
       gap: clamp(0.125rem, (100svh - 43rem) / 8, 1.8svh);
     }
   }

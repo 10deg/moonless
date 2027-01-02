@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { bundleMoonlitWater } from '../../design/moonlit-water/bundle.mjs';
 
-// The archive shades the compact lunar terrain directly. SVGs remain in the menu.
+// Poems and Works share the compact lunar terrain and the same animated sea.
 export async function GET() {
   const script = await bundleMoonlitWater(resolve('design/moonlit-water'), {
     relief: false,

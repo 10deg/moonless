@@ -1,10 +1,30 @@
 ---
 import { withBase } from '../lib/url';
 import { defaultPhase } from '../lib/blog-moon';
+
+interface Props {
+  projectLink?: boolean;
+}
+const { projectLink = false } = Astro.props;
 ---
 
-<div class="blog-shore" aria-hidden="true" transition:persist="blog-shore">
-  <moonlit-water moon-view={`south/${defaultPhase}`}></moonlit-water>
+<div
+  class:list={['blog-shore', projectLink ? 'works-shore' : 'poem-shore']}
+  aria-hidden={projectLink ? undefined : 'true'}
+  transition:persist={projectLink ? 'works-shore' : 'blog-shore'}
+>
+  <moonlit-water moon-view={`south/${defaultPhase}`}>
+    {projectLink && (
+      <a
+        class="moon-link"
+        href="https://github.com/10deg/PixelMoon"
+        aria-label="PixelMoon · GitHub"
+        title="PixelMoon · GitHub"
+        target="_blank"
+        rel="noopener noreferrer"
+      ></a>
+    )}
+  </moonlit-water>
 </div>
 <script is:inline src={withBase('/moonlit-water.js')} defer></script>
 
@@ -28,6 +48,26 @@ import { defaultPhase } from '../lib/blog-moon';
     height: var(--shore-height);
     z-index: -1;
     pointer-events: none;
+  }
+  .works-shore {
+    z-index: 0;
+  }
+  :global(body:has(.works-shore) .site-header) {
+    z-index: 1;
+  }
+  /* The disc slot follows the rendered diameter, refraction and altitude. */
+  moonlit-water:not(:defined) .moon-link {
+    display: none;
+  }
+  .moon-link {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    pointer-events: auto;
+  }
+  .moon-link:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 5px;
   }
 
   /* Carry the colour of the mist above the canvas and into the existing star field. */
@@ -86,36 +126,40 @@ import { defaultPhase } from '../lib/blog-moon';
       var(--rail-shade);
   }
 
-  /* Centre each poem within the same clear space as the archive. */
+  /* Only the reading column reserves space for the moon. */
   @media (min-width: 701px) {
-    :global(html[data-theme='stars'] main:has(.blog-shore)) {
+    :global(html[data-theme='stars'] main:has(.poem-shore)) {
       width: calc(56vw - var(--page-pad));
     }
   }
 
   /* Leave room for the side rail and its two-column menu. */
   @media (max-width: 989px) {
-    .blog-shore {
+    .poem-shore {
       --moon-x: 0.665;
     }
   }
   @media (max-width: 799px) {
-    .blog-shore {
+    .poem-shore {
       --moon-x: 0.635;
     }
   }
   /* On narrow screens the shore follows the last title or stanza. */
   @media (max-width: 700px) {
     :global(html[data-theme='stars'] body:has(.blog-shore)) {
-      position: relative;
       --shore-height: clamp(19rem, 46svh, 29rem);
     }
-    :global(html[data-theme='stars'] main:has(.blog-shore)) {
+    :global(html[data-theme='stars'] body:has(.poem-shore)) {
+      position: relative;
+    }
+    :global(html[data-theme='stars'] main:has(.poem-shore)) {
       padding-bottom: calc(var(--shore-height) * 0.8 - var(--footer-height) - var(--edge));
     }
     .blog-shore {
-      --moon-x: 0.54;
       --moon-size: 0.165;
+    }
+    .poem-shore {
+      --moon-x: 0.54;
       position: absolute;
       inset-inline: calc(-1 * var(--page-pad)) calc(-1 * var(--rail-edge));
     }
@@ -124,33 +168,36 @@ import { defaultPhase } from '../lib/blog-moon';
     }
   }
   @media (max-width: 569px) and (orientation: landscape) {
-    .blog-shore {
+    .poem-shore {
       --moon-x: 0.42;
     }
   }
   @media (max-width: 449px) and (orientation: landscape) {
-    .blog-shore {
+    .poem-shore {
       --moon-x: 0.34;
     }
   }
   @media (max-width: 369px) and (orientation: landscape) {
-    .blog-shore {
+    .poem-shore {
       --moon-x: 0.265;
     }
   }
   /* In portrait the menu opens above its trigger. Keep the Moon on the
      right, with room for the panel even on the smallest phones. */
   @media (max-width: 700px) and (orientation: portrait) {
-    .blog-shore {
+    .works-shore {
+      --moon-x: 0.86;
+    }
+    .poem-shore {
       --moon-x: 0.715;
     }
     @media (max-width: 559px) {
-      .blog-shore {
+      .poem-shore {
         --moon-x: 0.665;
       }
     }
     @media (max-width: 369px) {
-      .blog-shore {
+      .poem-shore {
         --moon-x: 0.625;
       }
     }

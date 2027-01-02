@@ -9,32 +9,39 @@ export const phases = [
 ] as const;
 export const defaultPhase = 'waxing-gibbous';
 
-const storageKey = 'moonless:blog-moon';
-let sessionView: string | null = null;
+type Section = 'blog' | 'works';
+const sessionViews = new Map<Section, string>();
 
-export function saveMoonView(view: string) {
+export function saveMoonView(view: string, section: Section = 'blog') {
   try {
-    localStorage.setItem(storageKey, view);
-    sessionView = null;
+    localStorage.setItem(`moonless:${section}-moon`, view);
+    sessionViews.delete(section);
   } catch {
     // The selection still follows the reader through Astro navigation.
-    sessionView = view;
+    sessionViews.set(section, view);
   }
 }
 
-export function readMoonView() {
-  let saved = sessionView;
+export function readMoonView(section: Section = 'blog', shuffle = false) {
+  let saved = sessionViews.get(section);
   if (!saved) {
     try {
-      saved = localStorage.getItem(storageKey);
+      saved = localStorage.getItem(`moonless:${section}-moon`) ?? undefined;
     } catch {
       // Start with the default view when storage is unavailable.
     }
   }
   const [side, name, legacy] = saved?.split('/') ?? [];
   const hemisphere = side === 'north' ? 'north' : 'south';
-  const phase = phases.find((item) => item === name) ?? defaultPhase;
+  const previous = phases.find((item) => item === name);
+  const phase = shuffle ? drawAnother(phases, previous) : (previous ?? defaultPhase);
   // Older preferences included the new Moon or a third size setting.
-  if (name === 'new' || legacy) saveMoonView(hemisphere + '/' + phase);
+  if (shuffle || name === 'new' || legacy) saveMoonView(hemisphere + '/' + phase, section);
   return { hemisphere, phase } as const;
+}
+
+export function drawAnother<T extends string>(items: readonly T[], previous?: string) {
+  if (items.length < 2) return items[0];
+  const choices = items.filter((item) => item !== previous);
+  return choices[Math.floor(Math.random() * choices.length)];
 }
